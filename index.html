@@ -1,0 +1,2512 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>LENGTH & AREA ADVENTURE — ผจญภัยพิชิตโลกแห่งการวัด</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    :root {
+      --bg: #dff0ff;
+      --surface: rgba(255, 255, 255, 0.94);
+      --surface-solid: #ffffff;
+      --border: #d9e4f0;
+      --ink: #162235;
+      --muted: #5b6b82;
+      --p1: #2563eb;
+      --p1-light: #dbeafe;
+      --p1-dark: #1d4ed8;
+      --p2: #dc2626;
+      --p2-light: #fee2e2;
+      --p2-dark: #b91c1c;
+      --gold: #d97706;
+      --gold-light: #fef3c7;
+      --green: #059669;
+      --green-light: #d1fae5;
+      --purple: #7c3aed;
+      --purple-light: #ede9fe;
+      --radius: 16px;
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.14);
+      --shadow-sm: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --font-head: 'Kanit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-body: 'Sarabun', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: var(--font-body);
+      color: var(--ink);
+      background: linear-gradient(180deg, #b8dcff 0%, #e7f4ff 60%, #d4edda 100%);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    h1, h2, h3, h4, .font-head { font-family: var(--font-head); }
+
+    /* 3D Canvas Container */
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      touch-action: none;
+      cursor: grab;
+    }
+    #canvas-container:active { cursor: grabbing; }
+
+    #webgl-fallback {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      background: var(--bg);
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+    }
+
+    /* Buttons */
+    .btn {
+      font-family: var(--font-head);
+      font-weight: 600;
+      font-size: 15px;
+      padding: 10px 18px;
+      border-radius: 12px;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.14s ease, box-shadow 0.14s ease, background 0.14s ease, opacity 0.14s ease;
+    }
+    .btn:active:not(:disabled) { transform: translateY(1px) scale(0.98); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #3b82f6 0%, #1e40af 100%);
+      transform: translateY(-1px);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(217, 119, 6, 0.38);
+    }
+    .btn-gold:hover:not(:disabled) {
+      background: linear-gradient(135deg, #fbbf24 0%, #b45309 100%);
+      transform: translateY(-1px);
+    }
+
+    .btn-success {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.3);
+    }
+    .btn-success:hover:not(:disabled) { filter: brightness(1.06); }
+
+    .btn-secondary {
+      background: var(--surface-solid);
+      color: var(--ink);
+      border-color: var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+    .btn-secondary:hover:not(:disabled) { background: #f8fafc; border-color: #cbd5e1; }
+
+    .btn-danger {
+      background: #fee2e2;
+      color: #b91c1c;
+      border-color: #fecaca;
+    }
+    .btn-danger:hover:not(:disabled) { background: #fecaca; }
+
+    .btn-icon {
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border-radius: 10px;
+      font-size: 17px;
+    }
+
+    /* Overlay Screens (Start / Rules / Summary) */
+    .screen-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(8px);
+      overflow-y: auto;
+    }
+    .screen-overlay.hidden { display: none; }
+
+    .panel {
+      background: var(--surface-solid);
+      border: 1px solid rgba(255,255,255,0.8);
+      border-radius: 24px;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28);
+      width: 100%;
+      max-width: 620px;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 28px;
+      animation: popIn 0.25s ease-out;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Start Screen */
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-family: var(--font-head);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid #bfdbfe;
+      margin-bottom: 10px;
+    }
+    .game-title {
+      font-size: clamp(26px, 4.5vw, 36px);
+      line-height: 1.15;
+      color: #0f172a;
+      letter-spacing: -0.01em;
+    }
+    .game-title span {
+      background: linear-gradient(135deg, #2563eb, #059669);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .game-subtitle {
+      font-family: var(--font-head);
+      font-size: 18px;
+      color: #d97706;
+      font-weight: 600;
+      margin-top: 4px;
+    }
+    .curriculum-note {
+      font-size: 14px;
+      color: var(--muted);
+      margin-top: 8px;
+      line-height: 1.5;
+    }
+
+    .setup-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin: 20px 0;
+    }
+    @media (max-width: 560px) {
+      .setup-grid { grid-template-columns: 1fr; }
+      .panel { padding: 20px; }
+    }
+
+    .player-setup-card {
+      padding: 16px;
+      border-radius: 16px;
+      border: 2px solid var(--border);
+      background: #f8fafc;
+    }
+    .player-setup-card.p1 { border-color: #93c5fd; background: #eff6ff; }
+    .player-setup-card.p2 { border-color: #fca5a5; background: #fef2f2; }
+
+    .player-setup-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-family: var(--font-head);
+      font-weight: 600;
+      font-size: 15px;
+    }
+    .avatar-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .avatar-dot.p1 { background: var(--p1); box-shadow: 0 3px 8px rgba(37,99,235,0.35); }
+    .avatar-dot.p2 { background: var(--p2); box-shadow: 0 3px 8px rgba(220,38,38,0.35); }
+
+    .input-field {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      font-family: var(--font-body);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--ink);
+      background: #fff;
+    }
+    .input-field:focus {
+      outline: none;
+      border-color: var(--p1);
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.15);
+    }
+
+    .round-select-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .round-select-row label {
+      font-family: var(--font-head);
+      font-weight: 500;
+      font-size: 14px;
+      color: var(--ink);
+    }
+    .round-select-row select {
+      font-family: var(--font-head);
+      font-size: 14px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1.5px solid #cbd5e1;
+      background: #fff;
+      color: var(--ink);
+    }
+
+    .start-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .start-actions .btn-gold { flex: 1; min-width: 180px; padding: 14px 20px; font-size: 17px; }
+
+    /* HUD */
+    #game-hud {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px;
+    }
+    #game-hud.hidden { display: none; }
+    #game-hud .interactive { pointer-events: auto; }
+
+    .hud-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-brand {
+      background: var(--surface);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.85);
+      border-radius: 14px;
+      padding: 8px 14px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .hud-brand-title {
+      font-family: var(--font-head);
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+    .hud-brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .round-pill {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      font-family: var(--font-head);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .hud-tools {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* Player Cards */
+    .hud-players {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-top: 10px;
+      pointer-events: none;
+    }
+
+    .player-card {
+      pointer-events: auto;
+      background: var(--surface);
+      backdrop-filter: blur(10px);
+      border: 2px solid rgba(255,255,255,0.9);
+      border-radius: 16px;
+      padding: 12px 14px;
+      width: 255px;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .player-card.active.p1 {
+      border-color: var(--p1);
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.2), var(--shadow);
+      transform: translateY(-2px);
+    }
+    .player-card.active.p2 {
+      border-color: var(--p2);
+      box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.2), var(--shadow);
+      transform: translateY(-2px);
+    }
+
+    .pc-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .pc-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .pc-name {
+      font-family: var(--font-head);
+      font-weight: 600;
+      font-size: 15px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .turn-badge {
+      font-family: var(--font-head);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      color: #fff;
+      display: none;
+      white-space: nowrap;
+    }
+    .player-card.active.p1 .turn-badge { display: inline-block; background: var(--p1); }
+    .player-card.active.p2 .turn-badge { display: inline-block; background: var(--p2); }
+
+    .pc-stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .stat-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 5px 8px;
+    }
+    .stat-label {
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.2;
+    }
+    .stat-val {
+      font-family: var(--font-head);
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--ink);
+    }
+    .stat-val.gold { color: var(--gold); }
+    .stat-val.green { color: var(--green); }
+
+    .pc-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 7px;
+      padding-top: 6px;
+      border-top: 1px dashed #e2e8f0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .pc-pos {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 135px;
+    }
+    .rest-tag {
+      background: #fef3c7;
+      color: #b45309;
+      font-weight: 700;
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 6px;
+      display: none;
+    }
+    .rest-tag.show { display: inline-block; }
+
+    /* Bottom Action Bar */
+    .hud-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .camera-controls {
+      background: var(--surface);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.85);
+      border-radius: 14px;
+      padding: 6px;
+      display: flex;
+      gap: 5px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .action-dock {
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255,255,255,0.9);
+      border-radius: 18px;
+      padding: 10px 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 0 auto;
+    }
+    .turn-status-text {
+      font-family: var(--font-head);
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+    .turn-status-text strong {
+      display: block;
+      font-size: 16px;
+      color: var(--ink);
+    }
+    .dice-result-pill {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      background: #fef3c7;
+      border: 1.5px solid #fcd34d;
+      color: #92400e;
+      font-family: var(--font-head);
+      font-weight: 700;
+      font-size: 15px;
+      padding: 6px 12px;
+      border-radius: 12px;
+    }
+    .dice-result-pill.show { display: inline-flex; }
+
+    #btn-roll {
+      padding: 12px 24px;
+      font-size: 17px;
+      border-radius: 14px;
+      white-space: nowrap;
+    }
+
+    .hud-spacer { width: 170px; }
+
+    /* Responsive HUD for Mobile / Tablet */
+    @media (max-width: 820px) {
+      .hud-spacer { display: none; }
+      .player-card { width: calc(50% - 6px); padding: 9px 10px; }
+      .pc-stats { gap: 4px; }
+      .stat-box { padding: 4px 6px; }
+      .stat-val { font-size: 13px; }
+      .hud-brand-sub { display: none; }
+    }
+    @media (max-width: 520px) {
+      #game-hud { padding: 8px; }
+      .hud-bottom { flex-direction: column; align-items: stretch; gap: 8px; }
+      .camera-controls { justify-content: center; order: 2; }
+      .action-dock { order: 1; width: 100%; justify-content: space-between; padding: 8px 12px; }
+      #btn-roll { padding: 10px 16px; font-size: 15px; }
+      .pc-footer { font-size: 11px; }
+      .turn-badge { display: none !important; }
+    }
+
+    /* Modals (Quiz, Property, Event, Bonus, Rest) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(15, 23, 42, 0.52);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    .modal-backdrop.hidden { display: none; }
+
+    .modal-card {
+      background: #fff;
+      border-radius: 22px;
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 24px 60px rgba(15, 23, 42, 0.32);
+      animation: popIn 0.22s ease-out;
+      overflow-x: hidden;
+    }
+    .modal-banner {
+      padding: 18px 24px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .modal-banner.length { background: linear-gradient(135deg, #2563eb, #0284c7); }
+    .modal-banner.area { background: linear-gradient(135deg, #059669, #0d9488); }
+    .modal-banner.quiz { background: linear-gradient(135deg, #7c3aed, #4f46e5); }
+    .modal-banner.challenge { background: linear-gradient(135deg, #ea580c, #dc2626); }
+    .modal-banner.bonus { background: linear-gradient(135deg, #f59e0b, #d97706); }
+    .modal-banner.event { background: linear-gradient(135deg, #db2777, #9333ea); }
+    .modal-banner.rest { background: linear-gradient(135deg, #475569, #334155); }
+
+    .modal-banner-title {
+      font-family: var(--font-head);
+      font-size: 20px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .modal-banner-tag {
+      background: rgba(255,255,255,0.22);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: var(--font-head);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .modal-body { padding: 22px 24px; }
+
+    .quiz-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .quiz-cat-chip {
+      background: #ede9fe;
+      color: #6d28d9;
+      font-family: var(--font-head);
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+    .quiz-question {
+      font-family: var(--font-head);
+      font-size: 19px;
+      font-weight: 600;
+      line-height: 1.45;
+      color: var(--ink);
+      margin-bottom: 16px;
+    }
+
+    .quiz-options {
+      display: grid;
+      gap: 10px;
+    }
+    .quiz-opt {
+      width: 100%;
+      text-align: left;
+      padding: 13px 16px;
+      border-radius: 14px;
+      border: 2px solid #e2e8f0;
+      background: #f8fafc;
+      font-family: var(--font-body);
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: all 0.14s ease;
+    }
+    .quiz-opt:hover:not(:disabled) {
+      border-color: #6366f1;
+      background: #eef2ff;
+      transform: translateX(3px);
+    }
+    .quiz-opt-letter {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: #e2e8f0;
+      color: #334155;
+      font-family: var(--font-head);
+      font-weight: 700;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .quiz-opt.correct {
+      border-color: #10b981;
+      background: #d1fae5;
+      color: #065f46;
+    }
+    .quiz-opt.correct .quiz-opt-letter { background: #10b981; color: #fff; }
+    .quiz-opt.wrong {
+      border-color: #ef4444;
+      background: #fee2e2;
+      color: #991b1b;
+    }
+    .quiz-opt.wrong .quiz-opt-letter { background: #ef4444; color: #fff; }
+
+    .quiz-feedback {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      display: none;
+    }
+    .quiz-feedback.show { display: block; }
+    .quiz-feedback.ok { background: #ecfdf5; border: 1.5px solid #6ee7b7; color: #065f46; }
+    .quiz-feedback.no { background: #fef2f2; border: 1.5px solid #fca5a5; color: #991b1b; }
+    .quiz-feedback-title {
+      font-family: var(--font-head);
+      font-weight: 700;
+      font-size: 16px;
+      margin-bottom: 4px;
+    }
+    .quiz-feedback-explain {
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .modal-footer {
+      padding: 0 24px 22px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .info-tile {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .info-tile-label { font-size: 12px; color: var(--muted); }
+    .info-tile-value { font-family: var(--font-head); font-size: 20px; font-weight: 700; margin-top: 2px; }
+
+    /* Rules List */
+    .rules-list {
+      display: grid;
+      gap: 10px;
+      margin: 16px 0 20px;
+    }
+    .rule-item {
+      display: flex;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .rule-icon {
+      font-size: 20px;
+      flex-shrink: 0;
+      line-height: 1.2;
+    }
+
+    /* Summary Screen */
+    .winner-banner {
+      text-align: center;
+      padding: 20px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+      border: 2px solid #f59e0b;
+      margin-bottom: 18px;
+    }
+    .winner-trophy { font-size: 44px; line-height: 1; margin-bottom: 6px; }
+    .winner-name { font-family: var(--font-head); font-size: 26px; font-weight: 700; color: #92400e; }
+    .winner-sub { font-size: 14px; color: #b45309; margin-top: 2px; }
+
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 20px;
+      font-size: 14px;
+    }
+    .summary-table th, .summary-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: right;
+    }
+    .summary-table th:first-child, .summary-table td:first-child { text-align: left; }
+    .summary-table th {
+      font-family: var(--font-head);
+      font-weight: 600;
+      color: var(--muted);
+      background: #f8fafc;
+    }
+    .summary-table tr.total-row td {
+      font-family: var(--font-head);
+      font-weight: 700;
+      font-size: 16px;
+      background: #eff6ff;
+      color: #1e3a8a;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D Viewport -->
+  <div id="canvas-container" aria-label="กระดานเกม 3 มิติ"></div>
+  <div id="webgl-fallback">
+    <div class="panel" style="max-width:440px;">
+      <h2>ไม่สามารถแสดงผลกราฟิก 3D ได้</h2>
+      <p style="margin-top:8px;color:var(--muted);">เบราว์เซอร์หรืออุปกรณ์นี้ไม่รองรับ WebGL หรือไม่สามารถโหลดไลบรารี 3D ได้ กรุณาลองเปิดในเบราว์เซอร์รุ่นใหม่</p>
+    </div>
+  </div>
+
+  <!-- START SCREEN -->
+  <div id="start-screen" class="screen-overlay">
+    <div class="panel">
+      <div class="brand-badge">🎓 คณิตศาสตร์ มัธยมศึกษา • หลักสูตร กศน.51</div>
+      <h1 class="game-title"><span>LENGTH &amp; AREA</span> ADVENTURE</h1>
+      <div class="game-subtitle">ผจญภัยพิชิตโลกแห่งการวัด</div>
+      <p class="curriculum-note">
+        บอร์ดเกม 3 มิติเพื่อการเรียนรู้แบบ Active Learning เรื่องการเปรียบเทียบและแปลงหน่วยความยาวและพื้นที่ พร้อมคลังข้อสอบ 60 ข้อ และเมืองแห่งการเรียนรู้ 3 มิติเต็มรูปแบบ
+      </p>
+
+      <div class="setup-grid">
+        <div class="player-setup-card p1">
+          <div class="player-setup-header">
+            <span class="avatar-dot p1">1</span>
+            <span>ผู้เล่นที่ 1 (สีฟ้า)</span>
+          </div>
+          <input id="input-p1" class="input-field" type="text" maxlength="18" value="ผู้เล่น 1" placeholder="ระบุชื่อผู้เล่นที่ 1" />
+        </div>
+        <div class="player-setup-card p2">
+          <div class="player-setup-header">
+            <span class="avatar-dot p2">2</span>
+            <span>ผู้เล่นที่ 2 (สีแดง)</span>
+          </div>
+          <input id="input-p2" class="input-field" type="text" maxlength="18" value="ผู้เล่น 2" placeholder="ระบุชื่อผู้เล่นที่ 2" />
+        </div>
+      </div>
+
+      <div class="round-select-row">
+        <label for="select-rounds">จำนวนรอบการแข่งขัน (ผลัดกันเล่นครบทั้ง 2 คน = 1 รอบ)</label>
+        <select id="select-rounds">
+          <option value="10">10 รอบ (เล่นเร็ว)</option>
+          <option value="15" selected>15 รอบ (มาตรฐาน)</option>
+          <option value="20">20 รอบ (จุใจ)</option>
+          <option value="999">ไม่จำกัดรอบ (กดจบเกมเอง)</option>
+        </select>
+      </div>
+
+      <div class="start-actions">
+        <button id="btn-start-game" class="btn btn-gold">🎲 เริ่มผจญภัยเลย!</button>
+        <button id="btn-open-rules-start" class="btn btn-secondary">📖 กติกาการเล่น</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RULES SCREEN -->
+  <div id="rules-screen" class="screen-overlay hidden">
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+        <h2 style="font-size:22px;">📖 กติกาการเล่น LENGTH &amp; AREA ADVENTURE</h2>
+        <button id="btn-close-rules" class="btn btn-secondary btn-icon" aria-label="ปิด">✕</button>
+      </div>
+      <div class="rules-list">
+        <div class="rule-item">
+          <span class="rule-icon">🏁</span>
+          <div><strong>จุดเริ่มต้น (START):</strong> ผู้เล่นทั้ง 2 คนเริ่มด้วยเงิน <strong>1,000 เหรียญ</strong> เมื่อเดินผ่านหรือหยุดที่ช่อง START รับโบนัสทันที <strong>+200 เหรียญ</strong></div>
+        </div>
+        <div class="rule-item">
+          <span class="rule-icon">📏</span>
+          <div><strong>ช่องความยาว &amp; ช่องพื้นที่:</strong> หากยังไม่มีเจ้าของ สามารถซื้อทรัพย์สินเพื่อสร้างอาคารสีประจำตัวบนกระดาน 3D หากคู่แข่งมาตกที่ทรัพย์สินของเรา จะต้องจ่ายค่าผ่านทางให้เจ้าของ</div>
+        </div>
+        <div class="rule-item">
+          <span class="rule-icon">🧠</span>
+          <div><strong>ช่องภารกิจคณิตศาสตร์:</strong> ตอบคำถามเปรียบเทียบ/แปลงหน่วยความยาวและพื้นที่ ตอบถูกรับ <strong>+150 เหรียญ</strong> และ <strong>+100 คะแนน</strong> พร้อมคำอธิบายเฉลยทุกข้อ</div>
+        </div>
+        <div class="rule-item">
+          <span class="rule-icon">🔥</span>
+          <div><strong>ช่องท้าทาย:</strong> โจทย์พิเศษระดับท้าทาย ตอบถูกรับรางวัลใหญ่ <strong>+250 เหรียญ</strong> และ <strong>+200 คะแนน</strong> หากตอบผิดเสียค่าปรับ 50 เหรียญ</div>
+        </div>
+        <div class="rule-item">
+          <span class="rule-icon">🎁</span>
+          <div><strong>ช่องโบนัส &amp; ช่องสุ่มเหตุการณ์:</strong> ช่องโบนัสแจกเงินหรือคะแนนพิเศษ ส่วนช่องสุ่มเหตุการณ์จะเปิดการ์ดเหตุการณ์ที่อาจให้รางวัล เสียค่าซ่อมบำรุง หรือเลื่อนตำแหน่ง</div>
+        </div>
+        <div class="rule-item">
+          <span class="rule-icon">⛱️</span>
+          <div><strong>ช่องพักผ่อน:</strong> ผู้เล่นที่ตกช่องนี้จะได้หยุดพักผ่อน 1 รอบในตาถัดไป</div>
+        </div>
+        <div class="rule-item">
+          <span class="rule-icon">🏆</span>
+          <div><strong>การตัดสินผู้ชนะ:</strong> เมื่อครบจำนวนรอบที่กำหนด (หรือมีผู้เล่นเงินหมด/กดจบเกม) ระบบจะคำนวณ <strong>คะแนนรวมสุทธิ = คะแนนสะสม + เงินคงเหลือ + มูลค่าทรัพย์สินที่ครอบครอง</strong> ผู้ที่มีคะแนนรวมสุทธิสูงสุดคือผู้ชนะ!</div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;">
+        <button id="btn-rules-ok" class="btn btn-primary">เข้าใจแล้ว กลับสู่เกม</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN GAME HUD -->
+  <div id="game-hud" class="hidden">
+    <div>
+      <div class="hud-top">
+        <div class="hud-brand interactive">
+          <div>
+            <div class="hud-brand-title">LENGTH &amp; AREA ADVENTURE</div>
+            <div class="hud-brand-sub">ผจญภัยพิชิตโลกแห่งการวัด • กศน.51</div>
+          </div>
+          <span id="hud-round" class="round-pill">รอบที่ 1 / 15</span>
+        </div>
+
+        <div class="hud-tools interactive">
+          <button id="btn-sound" class="btn btn-secondary btn-icon" title="เปิด/ปิดเสียง" aria-label="เปิดหรือปิดเสียง">🔊</button>
+          <button id="btn-open-rules" class="btn btn-secondary" style="padding:8px 13px;font-size:13px;">📖 กติกา</button>
+          <button id="btn-end-game" class="btn btn-danger" style="padding:8px 13px;font-size:13px;">🏁 สรุปผล</button>
+        </div>
+      </div>
+
+      <div class="hud-players">
+        <!-- Player 1 Card -->
+        <div id="card-p1" class="player-card p1 active">
+          <div class="pc-header">
+            <div class="pc-name-wrap">
+              <span class="avatar-dot p1">1</span>
+              <span id="p1-name" class="pc-name">ผู้เล่น 1</span>
+            </div>
+            <span class="turn-badge">ตาเดิน</span>
+          </div>
+          <div class="pc-stats">
+            <div class="stat-box">
+              <div class="stat-label">🪙 เงินคงเหลือ</div>
+              <div id="p1-money" class="stat-val gold">1,000</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">⭐ คะแนนสะสม</div>
+              <div id="p1-score" class="stat-val">0</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">🏠 ทรัพย์สิน</div>
+              <div id="p1-props" class="stat-val">0 แห่ง</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">✅ ถูก / ❌ ผิด</div>
+              <div id="p1-quiz" class="stat-val green">0 / 0</div>
+            </div>
+          </div>
+          <div class="pc-footer">
+            <span id="p1-pos" class="pc-pos">📍 START</span>
+            <span id="p1-rest" class="rest-tag">พัก 1 รอบ</span>
+          </div>
+        </div>
+
+        <!-- Player 2 Card -->
+        <div id="card-p2" class="player-card p2">
+          <div class="pc-header">
+            <div class="pc-name-wrap">
+              <span class="avatar-dot p2">2</span>
+              <span id="p2-name" class="pc-name">ผู้เล่น 2</span>
+            </div>
+            <span class="turn-badge">ตาเดิน</span>
+          </div>
+          <div class="pc-stats">
+            <div class="stat-box">
+              <div class="stat-label">🪙 เงินคงเหลือ</div>
+              <div id="p2-money" class="stat-val gold">1,000</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">⭐ คะแนนสะสม</div>
+              <div id="p2-score" class="stat-val">0</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">🏠 ทรัพย์สิน</div>
+              <div id="p2-props" class="stat-val">0 แห่ง</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-label">✅ ถูก / ❌ ผิด</div>
+              <div id="p2-quiz" class="stat-val green">0 / 0</div>
+            </div>
+          </div>
+          <div class="pc-footer">
+            <span id="p2-pos" class="pc-pos">📍 START</span>
+            <span id="p2-rest" class="rest-tag">พัก 1 รอบ</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Action Bar -->
+    <div class="hud-bottom">
+      <div class="camera-controls interactive" aria-label="ควบคุมมุมกล้อง">
+        <button id="cam-left" class="btn btn-secondary btn-icon" title="หมุนซ้าย">↺</button>
+        <button id="cam-right" class="btn btn-secondary btn-icon" title="หมุนขวา">↻</button>
+        <button id="cam-in" class="btn btn-secondary btn-icon" title="ซูมเข้า">＋</button>
+        <button id="cam-out" class="btn btn-secondary btn-icon" title="ซูมออก">－</button>
+        <button id="cam-reset" class="btn btn-secondary btn-icon" title="รีเซ็ตมุมกล้อง">⌖</button>
+      </div>
+
+      <div class="action-dock interactive">
+        <div class="turn-status-text">
+          <span id="turn-label">ตาเดินปัจจุบัน</span>
+          <strong id="turn-player-name">ผู้เล่น 1</strong>
+        </div>
+        <div id="dice-pill" class="dice-result-pill">🎲 0 + 0 = 0</div>
+        <button id="btn-roll" class="btn btn-gold">🎲 ทอยลูกเต๋า</button>
+      </div>
+
+      <div class="hud-spacer"></div>
+    </div>
+  </div>
+
+  <!-- INTERACTIVE ACTION MODAL (Quiz / Property / Event / Bonus / Rest) -->
+  <div id="action-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div id="modal-banner" class="modal-banner quiz">
+        <div id="modal-title" class="modal-banner-title">🧠 ภารกิจคณิตศาสตร์</div>
+        <span id="modal-tag" class="modal-banner-tag">หมวดความยาว</span>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+      <div id="modal-footer" class="modal-footer"></div>
+    </div>
+  </div>
+
+  <!-- SUMMARY SCREEN -->
+  <div id="summary-screen" class="screen-overlay hidden">
+    <div class="panel">
+      <div class="winner-banner">
+        <div class="winner-trophy">🏆</div>
+        <div id="summary-winner" class="winner-name">ผู้ชนะคือ ผู้เล่น 1!</div>
+        <div id="summary-reason" class="winner-sub">จบการแข่งขันครบตามกำหนด</div>
+      </div>
+
+      <table class="summary-table">
+        <thead>
+          <tr>
+            <th>รายการสรุปผล</th>
+            <th id="sum-h-p1" style="color:var(--p1);">ผู้เล่น 1</th>
+            <th id="sum-h-p2" style="color:var(--p2);">ผู้เล่น 2</th>
+          </tr>
+        </thead>
+        <tbody id="summary-tbody"></tbody>
+      </table>
+
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+        <button id="btn-play-again" class="btn btn-gold" style="padding:12px 24px;font-size:16px;">🔄 เล่นใหม่อีกครั้ง</button>
+        <button id="btn-back-setup" class="btn btn-secondary">⚙️ ตั้งค่าผู้เล่นใหม่</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* =========================================================================
+       1. SOUND ENGINE (Web Audio API — zero external assets)
+    ========================================================================= */
+    const Sound = {
+      ctx: null,
+      enabled: true,
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+      tone(freq, dur, type = 'sine', vol = 0.14, delay = 0) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.02);
+      },
+      dice() {
+        for (let i = 0; i < 6; i++) {
+          this.tone(240 + Math.random() * 260, 0.055, 'triangle', 0.1, i * 0.075);
+        }
+      },
+      hop(step = 0) {
+        this.tone(360 + (step % 5) * 45, 0.09, 'sine', 0.12);
+      },
+      correct() {
+        this.tone(523.25, 0.14, 'triangle', 0.16, 0);
+        this.tone(659.25, 0.14, 'triangle', 0.16, 0.1);
+        this.tone(783.99, 0.28, 'triangle', 0.18, 0.2);
+      },
+      wrong() {
+        this.tone(280, 0.18, 'sawtooth', 0.09, 0);
+        this.tone(210, 0.28, 'sawtooth', 0.09, 0.16);
+      },
+      coin() {
+        this.tone(880, 0.1, 'sine', 0.13, 0);
+        this.tone(1318.5, 0.22, 'sine', 0.14, 0.09);
+      },
+      event() {
+        this.tone(440, 0.1, 'triangle', 0.12, 0);
+        this.tone(554.37, 0.1, 'triangle', 0.12, 0.08);
+        this.tone(659.25, 0.18, 'triangle', 0.12, 0.16);
+      },
+      win() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, i) => this.tone(n, i === 3 ? 0.45 : 0.14, 'triangle', 0.16, i * 0.13));
+      }
+    };
+
+    /* =========================================================================
+       2. BOARD DEFINITION (24 Tiles — 8 Required Tile Types)
+    ========================================================================= */
+    const BOARD_TILES = [
+      { id: 0,  type: 'start',     name: 'START',            short: 'START',      icon: '🏁', color: '#f59e0b', desc: 'รับโบนัส 200 เหรียญเมื่อผ่านหรือหยุด' },
+      { id: 1,  type: 'length',    name: 'ถนนมิลลิเมตร',     short: 'ถนน มม.',    icon: '📏', color: '#2563eb', price: 180, rent: 60 },
+      { id: 2,  type: 'quiz',      name: 'ภารกิจวัดความยาว', short: 'ภารกิจ',     icon: '🧠', color: '#7c3aed', cat: 'length' },
+      { id: 3,  type: 'length',    name: 'ซอยเซนติเมตร',     short: 'ซอย ซม.',    icon: '📐', color: '#2563eb', price: 200, rent: 70 },
+      { id: 4,  type: 'bonus',     name: 'โบนัสนักวัด',       short: 'โบนัส',      icon: '🎁', color: '#eab308', money: 180, score: 80 },
+      { id: 5,  type: 'length',    name: 'สะพานเมตร',        short: 'สะพาน ม.',   icon: '🌉', color: '#2563eb', price: 240, rent: 85 },
+      { id: 6,  type: 'event',     name: 'สุ่มเหตุการณ์',     short: 'เหตุการณ์',  icon: '🃏', color: '#db2777' },
+      { id: 7,  type: 'area',      name: 'สวนตารางซม.',      short: 'สวน ตร.ซม.', icon: '🌿', color: '#059669', price: 220, rent: 75 },
+      { id: 8,  type: 'quiz',      name: 'ภารกิจพื้นที่',      short: 'ภารกิจ',     icon: '🧠', color: '#7c3aed', cat: 'area' },
+      { id: 9,  type: 'area',      name: 'ลานตารางเมตร',     short: 'ลาน ตร.ม.',  icon: '🏛️', color: '#059669', price: 260, rent: 90 },
+      { id: 10, type: 'challenge', name: 'ด่านท้าทายความยาว', short: 'ท้าทาย',    icon: '🔥', color: '#ea580c', cat: 'length' },
+      { id: 11, type: 'area',      name: 'สนามกีฬาชุมชน',    short: 'สนามกีฬา',   icon: '⚽', color: '#059669', price: 300, rent: 110 },
+      { id: 12, type: 'rest',      name: 'สวนพักผ่อน',       short: 'พัก 1 รอบ',  icon: '⛱️', color: '#64748b' },
+      { id: 13, type: 'length',    name: 'ทางหลวงกิโลเมตร',  short: 'ทางหลวง กม.', icon: '🛣️', color: '#0284c7', price: 280, rent: 100 },
+      { id: 14, type: 'event',     name: 'สุ่มเหตุการณ์',     short: 'เหตุการณ์',  icon: '🃏', color: '#db2777' },
+      { id: 15, type: 'length',    name: 'เส้นทางวา-ศอก',    short: 'ทางวา-ศอก',  icon: '🧭', color: '#0284c7', price: 320, rent: 115 },
+      { id: 16, type: 'quiz',      name: 'ภารกิจแปลงหน่วย',  short: 'ภารกิจ',     icon: '🧠', color: '#7c3aed', cat: 'length' },
+      { id: 17, type: 'length',    name: 'สถานีวัดระยะทาง',  short: 'สถานีรถไฟ',  icon: '🚆', color: '#0284c7', price: 340, rent: 125 },
+      { id: 18, type: 'bonus',     name: 'กองทุน กศน.',       short: 'โบนัส กศน.', icon: '🏆', color: '#eab308', money: 220, score: 100 },
+      { id: 19, type: 'area',      name: 'แปลงเกษตรงาน-วา',  short: 'แปลงเกษตร',  icon: '🌾', color: '#0d9488', price: 320, rent: 115 },
+      { id: 20, type: 'challenge', name: 'ด่านท้าทายพื้นที่',  short: 'ท้าทาย',     icon: '🔥', color: '#ea580c', cat: 'area' },
+      { id: 21, type: 'area',      name: 'ศูนย์เรียนรู้ 1 ไร่', short: 'ศูนย์ 1 ไร่', icon: '🏫', color: '#0d9488', price: 360, rent: 135 },
+      { id: 22, type: 'quiz',      name: 'ภารกิจเรียงลำดับ',  short: 'ภารกิจ',     icon: '🧠', color: '#7c3aed', cat: 'area' },
+      { id: 23, type: 'area',      name: 'มหานคร ตร.กม.',    short: 'เมือง ตร.กม.', icon: '🏙️', color: '#0d9488', price: 400, rent: 150 }
+    ];
+
+    /* =========================================================================
+       3. RANDOM EVENT CARDS
+    ========================================================================= */
+    const EVENT_CARDS = [
+      { title: 'ได้รับทุนส่งเสริมการเรียนรู้ กศน.', desc: 'ความขยันหมั่นเพียรทำให้ได้รับเงินสนับสนุนพิเศษ +200 เหรียญ และ +80 คะแนน', money: 200, score: 80, move: 0 },
+      { title: 'ช่วยชุมชนรังวัดที่ดิน', desc: 'คุณใช้ความรู้เรื่องหน่วยพื้นที่ช่วยวัดที่ดินชุมชน รับค่าตอบแทน +180 เหรียญ และ +100 คะแนน', money: 180, score: 100, move: 0 },
+      { title: 'ซ่อมบำรุงอุปกรณ์การวัด', desc: 'ตลับเมตรและเครื่องมือวัดชำรุด ต้องจ่ายค่าซ่อมแซม -100 เหรียญ', money: -100, score: 0, move: 0 },
+      { title: 'ทางลัดนักสำรวจ!', desc: 'ค้นพบเส้นทางลัด เดินหน้าต่อไปอีก 2 ช่อง และรับโบนัส +50 คะแนน', money: 0, score: 50, move: 2 },
+      { title: 'ลืมตรวจสอบหน่วยวัด', desc: 'อ่านหน่วยผิดพลาด ต้องย้อนกลับไปตรวจสอบ 2 ช่อง', money: 0, score: 0, move: -2 },
+      { title: 'ชนะการประกวดโครงงานคณิตศาสตร์', desc: 'ผลงานเรื่องการเปรียบเทียบหน่วยวัดคว้ารางวัล รับ +250 เหรียญ และ +120 คะแนน', money: 250, score: 120, move: 0 },
+      { title: 'บริจาคอุปกรณ์การเรียนให้โรงเรียน', desc: 'สมทบทุนซื้อไม้บรรทัดและสื่อการสอน -80 เหรียญ แต่ได้รับจิตอาสา +120 คะแนน', money: -80, score: 120, move: 0 },
+      { title: 'เก็บค่าธรรมเนียมการสำรวจ', desc: 'ได้รับค่าธรรมเนียมจากเมืองแห่งการเรียนรู้ +150 เหรียญ', money: 150, score: 40, move: 0 }
+    ];
+
+    /* =========================================================================
+       4. MATHEMATICS QUIZ BANK (60 Verified Questions — กศน.51 มัธยมศึกษา)
+          Category 1: Length (30 questions)
+          Category 2: Area (30 questions)
+    ========================================================================= */
+    const QUIZ_BANK = [
+      // --- หมวดที่ 1: การเปรียบเทียบหน่วยความยาว (30 ข้อ) ---
+      { cat: 'length', q: 'ความยาว 1 เซนติเมตร เท่ากับกี่มิลลิเมตร?', opts: ['5 มิลลิเมตร', '10 มิลลิเมตร', '100 มิลลิเมตร', '1,000 มิลลิเมตร'], ans: 1, explain: '1 เซนติเมตร = 10 มิลลิเมตร' },
+      { cat: 'length', q: 'ความยาว 1 เมตร เท่ากับกี่เซนติเมตร?', opts: ['10 เซนติเมตร', '50 เซนติเมตร', '100 เซนติเมตร', '1,000 เซนติเมตร'], ans: 2, explain: '1 เมตร = 100 เซนติเมตร' },
+      { cat: 'length', q: 'ความยาว 1 กิโลเมตร เท่ากับกี่เมตร?', opts: ['100 เมตร', '500 เมตร', '1,000 เมตร', '10,000 เมตร'], ans: 2, explain: '1 กิโลเมตร = 1,000 เมตร' },
+      { cat: 'length', q: 'ความยาว 45 มิลลิเมตร เท่ากับกี่เซนติเมตร?', opts: ['0.45 เซนติเมตร', '4.5 เซนติเมตร', '450 เซนติเมตร', '4.05 เซนติเมตร'], ans: 1, explain: '45 ÷ 10 = 4.5 เซนติเมตร' },
+      { cat: 'length', q: 'ความยาว 3.5 เมตร เท่ากับกี่เซนติเมตร?', opts: ['35 เซนติเมตร', '305 เซนติเมตร', '350 เซนติเมตร', '3,500 เซนติเมตร'], ans: 2, explain: '3.5 × 100 = 350 เซนติเมตร' },
+      { cat: 'length', q: 'ระยะทาง 2,400 เมตร เท่ากับกี่กิโลเมตร?', opts: ['0.24 กิโลเมตร', '2.4 กิโลเมตร', '24 กิโลเมตร', '240 กิโลเมตร'], ans: 1, explain: '2,400 ÷ 1,000 = 2.4 กิโลเมตร' },
+      { cat: 'length', q: 'ความยาว 1.25 กิโลเมตร เท่ากับกี่เมตร?', opts: ['125 เมตร', '1,025 เมตร', '1,250 เมตร', '12,500 เมตร'], ans: 2, explain: '1.25 × 1,000 = 1,250 เมตร' },
+      { cat: 'length', q: 'ความยาว 2 เมตร เท่ากับกี่มิลลิเมตร?', opts: ['200 มิลลิเมตร', '2,000 มิลลิเมตร', '20,000 มิลลิเมตร', '20 มิลลิเมตร'], ans: 1, explain: '1 เมตร = 1,000 มิลลิเมตร ดังนั้น 2 เมตร = 2,000 มิลลิเมตร' },
+      { cat: 'length', q: 'ข้อใดเปรียบเทียบความยาวได้ถูกต้อง?', opts: ['250 ซม. > 3 ม.', '1.5 กม. = 1,500 ม.', '80 มม. > 10 ซม.', '0.5 ม. = 5 ซม.'], ans: 1, explain: '1.5 กม. × 1,000 = 1,500 ม. จึงเท่ากัน' },
+      { cat: 'length', q: 'ระหว่าง 180 เซนติเมตร กับ 1.6 เมตร ความยาวใดมากกว่ากันเท่าไร?', opts: ['180 ซม. มากกว่า 20 ซม.', '1.6 ม. มากกว่า 20 ซม.', 'เท่ากัน', '180 ซม. มากกว่า 2 ซม.'], ans: 0, explain: '1.6 ม. = 160 ซม. ดังนั้น 180 ซม. มากกว่าอยู่ 180 - 160 = 20 ซม.' },
+      { cat: 'length', q: 'เชือกสีแดงยาว 2.8 เมตร เชือกสีฟ้ายาว 275 เซนติเมตร เชือกเส้นใดยาวกว่า?', opts: ['เชือกสีฟ้า', 'เชือกสีแดง', 'ยาวเท่ากัน', 'เปรียบเทียบไม่ได้'], ans: 1, explain: '2.8 ม. = 280 ซม. ซึ่งยาวกว่า 275 ซม.' },
+      { cat: 'length', q: 'ความยาวในข้อใดมีค่าน้อยที่สุด?', opts: ['0.8 เมตร', '75 เซนติเมตร', '850 มิลลิเมตร', '0.001 กิโลเมตร'], ans: 1, explain: 'แปลงเป็นซม.: 0.8 ม.=80 ซม., 75 ซม.=75 ซม., 850 มม.=85 ซม., 0.001 กม.=100 ซม. น้อยสุดคือ 75 ซม.' },
+      { cat: 'length', q: 'ความยาวในข้อใดมีค่ามากที่สุด?', opts: ['1,200 เมตร', '1.5 กิโลเมตร', '140,000 เซนติเมตร', '950 เมตร'], ans: 1, explain: 'แปลงเป็นเมตร: 1,200 ม., 1.5 กม.=1,500 ม., 140,000 ซม.=1,400 ม., 950 ม. มากสุดคือ 1.5 กม.' },
+      { cat: 'length', q: 'เรียงลำดับความยาวจากน้อยไปมาก: 45 ซม., 0.5 ม., 400 มม.', opts: ['400 มม., 45 ซม., 0.5 ม.', '45 ซม., 400 มม., 0.5 ม.', '0.5 ม., 45 ซม., 400 มม.', '400 มม., 0.5 ม., 45 ซม.'], ans: 0, explain: 'แปลงเป็นซม.: 400 มม.=40 ซม., 45 ซม., 0.5 ม.=50 ซม. เรียงจากน้อยไปมากคือ 400 มม., 45 ซม., 0.5 ม.' },
+      { cat: 'length', q: 'เรียงลำดับความยาวจากมากไปน้อย: 1.2 กม., 1,500 ม., 900 ม.', opts: ['1.2 กม., 1,500 ม., 900 ม.', '1,500 ม., 1.2 กม., 900 ม.', '900 ม., 1.2 กม., 1,500 ม.', '1,500 ม., 900 ม., 1.2 กม.'], ans: 1, explain: '1,500 ม. > 1.2 กม. (1,200 ม.) > 900 ม.' },
+      { cat: 'length', q: 'มาตราไทย: ความยาว 1 วา เท่ากับกี่เมตร?', opts: ['1 เมตร', '2 เมตร', '4 เมตร', '5 เมตร'], ans: 1, explain: 'ตามมาตราเปรียบเทียบ 1 วา = 2 เมตร' },
+      { cat: 'length', q: 'เชือกยาว 5 วา คิดเป็นความยาวกี่เมตร?', opts: ['5 เมตร', '10 เมตร', '15 เมตร', '20 เมตร'], ans: 1, explain: '1 วา = 2 เมตร ดังนั้น 5 วา = 5 × 2 = 10 เมตร' },
+      { cat: 'length', q: 'ความยาว 1 ศอก เท่ากับกี่เซนติเมตร?', opts: ['25 เซนติเมตร', '50 เซนติเมตร', '100 เซนติเมตร', '200 เซนติเมตร'], ans: 1, explain: '1 วา = 4 ศอก = 200 ซม. ดังนั้น 1 ศอก = 50 ซม.' },
+      { cat: 'length', q: 'ความยาว 1 คืบ เท่ากับกี่เซนติเมตร?', opts: ['15 เซนติเมตร', '20 เซนติเมตร', '25 เซนติเมตร', '30 เซนติเมตร'], ans: 2, explain: '1 ศอก = 2 คืบ = 50 ซม. ดังนั้น 1 คืบ = 25 ซม.' },
+      { cat: 'length', q: 'ความยาว 1 ฟุต เท่ากับกี่นิ้ว?', opts: ['10 นิ้ว', '12 นิ้ว', '24 นิ้ว', '30 นิ้ว'], ans: 1, explain: 'ตามระบบอังกฤษ 1 ฟุต = 12 นิ้ว' },
+      { cat: 'length', q: 'ความยาว 1 นิ้ว มีค่าประมาณกี่เซนติเมตร?', opts: ['1.54 เซนติเมตร', '2.54 เซนติเมตร', '3.54 เซนติเมตร', '5.08 เซนติเมตร'], ans: 1, explain: '1 นิ้ว ≈ 2.54 เซนติเมตร' },
+      { cat: 'length', q: 'ไม้ท่อนหนึ่งยาว 10 นิ้ว จะมีความยาวประมาณกี่เซนติเมตร?', opts: ['15.4 เซนติเมตร', '20.4 เซนติเมตร', '25.4 เซนติเมตร', '30.4 เซนติเมตร'], ans: 2, explain: '10 × 2.54 = 25.4 เซนติเมตร' },
+      { cat: 'length', q: 'ดินสอยาว 14 เซนติเมตร 5 มิลลิเมตร เท่ากับกี่มิลลิเมตร?', opts: ['145 มิลลิเมตร', '1,405 มิลลิเมตร', '19 มิลลิเมตร', '14.5 มิลลิเมตร'], ans: 0, explain: '14 ซม. = 140 มม. บวกอีก 5 มม. = 145 มิลลิเมตร' },
+      { cat: 'length', q: 'ถนนสายหนึ่งยาว 3 กิโลเมตร 250 เมตร คิดเป็นกี่เมตร?', opts: ['325 เมตร', '3,025 เมตร', '3,250 เมตร', '32,500 เมตร'], ans: 2, explain: '3 กม. = 3,000 ม. บวก 250 ม. = 3,250 เมตร' },
+      { cat: 'length', q: 'ข้อใดมีความยาวเท่ากับ 0.75 เมตร?', opts: ['7.5 เซนติเมตร', '75 เซนติเมตร', '750 เซนติเมตร', '75 มิลลิเมตร'], ans: 1, explain: '0.75 × 100 = 75 เซนติเมตร' },
+      { cat: 'length', q: 'โต๊ะเรียนยาว 1.2 เมตร กับ 125 เซนติเมตร ต่างกันกี่มิลลิเมตร?', opts: ['5 มิลลิเมตร', '50 มิลลิเมตร', '500 มิลลิเมตร', '5,000 มิลลิเมตร'], ans: 1, explain: '1.2 ม. = 120 ซม. ต่างกับ 125 ซม. อยู่ 5 ซม. = 50 มิลลิเมตร' },
+      { cat: 'length', q: 'นักวิ่งวิ่งระยะทาง 800 เมตร จำนวน 5 รอบ รวมระยะทางกี่กิโลเมตร?', opts: ['3 กิโลเมตร', '4 กิโลเมตร', '4.5 กิโลเมตร', '5 กิโลเมตร'], ans: 1, explain: '800 × 5 = 4,000 เมตร = 4 กิโลเมตร' },
+      { cat: 'length', q: 'ผ้าม้วนหนึ่งยาว 6 เมตร ตัดไปใช้ 240 เซนติเมตร จะเหลือผ้ายาวกี่เมตร?', opts: ['3.4 เมตร', '3.6 เมตร', '4.6 เมตร', '2.6 เมตร'], ans: 1, explain: '600 ซม. - 240 ซม. = 360 ซม. = 3.6 เมตร' },
+      { cat: 'length', q: 'ข้อใดเรียงลำดับความยาวจากน้อยไปมากได้ถูกต้อง?', opts: ['25 มม., 3 ซม., 0.2 ม.', '3 ซม., 25 มม., 0.2 ม.', '0.2 ม., 3 ซม., 25 มม.', '25 มม., 0.2 ม., 3 ซม.'], ans: 0, explain: '25 มม. = 2.5 ซม. < 3 ซม. < 0.2 ม. (20 ซม.)' },
+      { cat: 'length', q: 'ถ้าต้องการวัดความหนาของเหรียญบาท ควรใช้หน่วยวัดใดจึงเหมาะสมที่สุด?', opts: ['กิโลเมตร', 'เมตร', 'มิลลิเมตร', 'วา'], ans: 2, explain: 'เหรียญบาทมีความหนาน้อยมาก จึงควรใช้หน่วยมิลลิเมตร' },
+
+      // --- หมวดที่ 2: การเปรียบเทียบหน่วยพื้นที่ (30 ข้อ) ---
+      { cat: 'area', q: 'พื้นที่ 1 ตารางเซนติเมตร เท่ากับกี่ตารางมิลลิเมตร?', opts: ['10 ตร.มม.', '100 ตร.มม.', '1,000 ตร.มม.', '10,000 ตร.มม.'], ans: 1, explain: '1 ซม. = 10 มม. ดังนั้น 1 ตร.ซม. = 10 × 10 = 100 ตร.มม.' },
+      { cat: 'area', q: 'พื้นที่ 1 ตารางเมตร เท่ากับกี่ตารางเซนติเมตร?', opts: ['100 ตร.ซม.', '1,000 ตร.ซม.', '10,000 ตร.ซม.', '100,000 ตร.ซม.'], ans: 2, explain: '1 ม. = 100 ซม. ดังนั้น 1 ตร.ม. = 100 × 100 = 10,000 ตร.ซม.' },
+      { cat: 'area', q: 'พื้นที่ 1 ตารางกิโลเมตร เท่ากับกี่ตารางเมตร?', opts: ['1,000 ตร.ม.', '10,000 ตร.ม.', '100,000 ตร.ม.', '1,000,000 ตร.ม.'], ans: 3, explain: '1 กม. = 1,000 ม. ดังนั้น 1 ตร.กม. = 1,000 × 1,000 = 1,000,000 ตร.ม.' },
+      { cat: 'area', q: 'มาตราไทย: พื้นที่ 1 ตารางวา เท่ากับกี่ตารางเมตร?', opts: ['2 ตารางเมตร', '4 ตารางเมตร', '10 ตารางเมตร', '100 ตารางเมตร'], ans: 1, explain: '1 วา = 2 ม. ดังนั้น 1 ตร.วา = 2 × 2 = 4 ตารางเมตร' },
+      { cat: 'area', q: 'พื้นที่ 1 งาน เท่ากับกี่ตารางวา?', opts: ['40 ตารางวา', '100 ตารางวา', '200 ตารางวา', '400 ตารางวา'], ans: 1, explain: 'ตามมาตราพื้นที่ไทย 1 งาน = 100 ตารางวา' },
+      { cat: 'area', q: 'พื้นที่ 1 ไร่ เท่ากับกี่งาน?', opts: ['2 งาน', '4 งาน', '10 งาน', '100 งาน'], ans: 1, explain: 'ตามมาตราพื้นที่ไทย 1 ไร่ = 4 งาน' },
+      { cat: 'area', q: 'พื้นที่ 1 ไร่ เท่ากับกี่ตารางวา?', opts: ['100 ตารางวา', '200 ตารางวา', '400 ตารางวา', '1,600 ตารางวา'], ans: 2, explain: '1 ไร่ = 4 งาน และ 1 งาน = 100 ตร.วา ดังนั้น 1 ไร่ = 400 ตารางวา' },
+      { cat: 'area', q: 'พื้นที่ 1 ไร่ เท่ากับกี่ตารางเมตร?', opts: ['400 ตารางเมตร', '800 ตารางเมตร', '1,200 ตารางเมตร', '1,600 ตารางเมตร'], ans: 3, explain: '1 ไร่ = 400 ตร.วา และ 1 ตร.วา = 4 ตร.ม. ดังนั้น 400 × 4 = 1,600 ตารางเมตร' },
+      { cat: 'area', q: 'พื้นที่ 1 งาน เท่ากับกี่ตารางเมตร?', opts: ['100 ตารางเมตร', '200 ตารางเมตร', '400 ตารางเมตร', '1,600 ตารางเมตร'], ans: 2, explain: '1 งาน = 100 ตร.วา = 100 × 4 = 400 ตารางเมตร' },
+      { cat: 'area', q: 'ที่ดินขนาด 50 ตารางวา คิดเป็นพื้นที่กี่ตารางเมตร?', opts: ['100 ตารางเมตร', '150 ตารางเมตร', '200 ตารางเมตร', '250 ตารางเมตร'], ans: 2, explain: '50 × 4 = 200 ตารางเมตร' },
+      { cat: 'area', q: 'ที่ดินขนาด 2 ไร่ 2 งาน เท่ากับกี่ตารางวา?', opts: ['600 ตารางวา', '800 ตารางวา', '1,000 ตารางวา', '1,200 ตารางวา'], ans: 2, explain: '2 ไร่ = 800 ตร.วา, 2 งาน = 200 ตร.วา รวม 1,000 ตารางวา' },
+      { cat: 'area', q: 'พื้นที่ 3 ตารางเมตร เท่ากับกี่ตารางเซนติเมตร?', opts: ['300 ตร.ซม.', '3,000 ตร.ซม.', '30,000 ตร.ซม.', '300,000 ตร.ซม.'], ans: 2, explain: '3 × 10,000 = 30,000 ตารางเซนติเมตร' },
+      { cat: 'area', q: 'พื้นที่ 25,000 ตารางเซนติเมตร เท่ากับกี่ตารางเมตร?', opts: ['0.25 ตร.ม.', '2.5 ตร.ม.', '25 ตร.ม.', '250 ตร.ม.'], ans: 1, explain: '25,000 ÷ 10,000 = 2.5 ตารางเมตร' },
+      { cat: 'area', q: 'พื้นที่ 3,200 ตารางเมตร เท่ากับกี่ไร่?', opts: ['1 ไร่', '2 ไร่', '3 ไร่', '4 ไร่'], ans: 1, explain: '3,200 ÷ 1,600 = 2 ไร่' },
+      { cat: 'area', q: 'พื้นที่ 1,200 ตารางเมตร เท่ากับกี่งาน?', opts: ['2 งาน', '3 งาน', '4 งาน', '6 งาน'], ans: 1, explain: '1 งาน = 400 ตร.ม. ดังนั้น 1,200 ÷ 400 = 3 งาน' },
+      { cat: 'area', q: 'พื้นที่ 600 ตารางวา เท่ากับกี่ไร่?', opts: ['1 ไร่', '1.5 ไร่', '2 ไร่', '2.5 ไร่'], ans: 1, explain: '600 ÷ 400 = 1.5 ไร่ (1 ไร่ 2 งาน)' },
+      { cat: 'area', q: 'ข้อใดเปรียบเทียบพื้นที่ได้ถูกต้อง?', opts: ['1 ไร่ < 1,500 ตร.ม.', '2 งาน = 800 ตร.ม.', '100 ตร.วา > 1 งาน', '1 ตร.ม. = 1,000 ตร.ซม.'], ans: 1, explain: '2 งาน = 2 × 400 = 800 ตารางเมตร' },
+      { cat: 'area', q: 'ระหว่างที่ดิน 1 งาน กับที่ดิน 350 ตารางเมตร แปลงใดมีพื้นที่มากกว่า?', opts: ['1 งาน มากกว่า', '350 ตร.ม. มากกว่า', 'เท่ากัน', 'เปรียบเทียบไม่ได้'], ans: 0, explain: '1 งาน = 400 ตร.ม. ซึ่งมากกว่า 350 ตร.ม.' },
+      { cat: 'area', q: 'ระหว่างที่ดิน 1 ไร่ 1 งาน กับที่ดิน 550 ตารางวา แปลงใดมีพื้นที่มากกว่า?', opts: ['1 ไร่ 1 งาน มากกว่า', '550 ตารางวา มากกว่า', 'เท่ากัน', 'ต่างกัน 100 ตร.วา'], ans: 1, explain: '1 ไร่ 1 งาน = 400 + 100 = 500 ตร.วา ซึ่งน้อยกว่า 550 ตร.วา' },
+      { cat: 'area', q: 'พื้นที่ในข้อใดมีค่าน้อยที่สุด?', opts: ['1 งาน', '80 ตารางวา', '360 ตารางเมตร', '0.25 ไร่'], ans: 1, explain: 'แปลงเป็นตร.ม.: 1 งาน=400, 80 ตร.วา=320, 360 ตร.ม.=360, 0.25 ไร่=400 น้อยสุดคือ 80 ตารางวา' },
+      { cat: 'area', q: 'พื้นที่ในข้อใดมีค่ามากที่สุด?', opts: ['2 ไร่', '750 ตารางวา', '3,500 ตารางเมตร', '8 งาน'], ans: 2, explain: 'แปลงเป็นตร.ม.: 2 ไร่=3,200, 750 ตร.วา=3,000, 3,500 ตร.ม., 8 งาน=3,200 มากสุดคือ 3,500 ตร.ม.' },
+      { cat: 'area', q: 'เรียงลำดับพื้นที่จากน้อยไปมาก: 1 งาน, 90 ตร.วา, 450 ตร.ม.', opts: ['90 ตร.วา, 1 งาน, 450 ตร.ม.', '1 งาน, 90 ตร.วา, 450 ตร.ม.', '450 ตร.ม., 1 งาน, 90 ตร.วา', '90 ตร.วา, 450 ตร.ม., 1 งาน'], ans: 0, explain: 'แปลงเป็นตร.ม.: 90 ตร.วา=360 < 1 งาน=400 < 450 ตร.ม.' },
+      { cat: 'area', q: 'พื้นที่ 1 ตารางกิโลเมตร เท่ากับกี่ไร่?', opts: ['400 ไร่', '500 ไร่', '625 ไร่', '1,000 ไร่'], ans: 2, explain: '1,000,000 ตร.ม. ÷ 1,600 ตร.ม./ไร่ = 625 ไร่' },
+      { cat: 'area', q: 'ห้องเรียนรูปสี่เหลี่ยมผืนผ้า กว้าง 6 เมตร ยาว 8 เมตร มีพื้นที่กี่ตารางเมตร?', opts: ['14 ตารางเมตร', '28 ตารางเมตร', '48 ตารางเมตร', '64 ตารางเมตร'], ans: 2, explain: 'พื้นที่ = กว้าง × ยาว = 6 × 8 = 48 ตารางเมตร' },
+      { cat: 'area', q: 'แปลงผักกว้าง 4 เมตร ยาว 5 เมตร มีพื้นที่เท่ากับกี่ตารางวา?', opts: ['5 ตารางวา', '10 ตารางวา', '20 ตารางวา', '80 ตารางวา'], ans: 0, explain: 'พื้นที่ = 4 × 5 = 20 ตร.ม. แปลงเป็นตร.วา: 20 ÷ 4 = 5 ตารางวา' },
+      { cat: 'area', q: 'กระเบื้องแผ่นหนึ่งมีพื้นที่ 400 ตร.ซม. ถ้าปูพื้น 2 ตารางเมตร ต้องใช้กระเบื้องกี่แผ่น?', opts: ['25 แผ่น', '50 แผ่น', '100 แผ่น', '200 แผ่น'], ans: 1, explain: '2 ตร.ม. = 20,000 ตร.ซม. ใช้กระเบื้อง 20,000 ÷ 400 = 50 แผ่น' },
+      { cat: 'area', q: 'ที่ดินรูปสี่เหลี่ยมจัตุรัส ยาวด้านละ 40 เมตร มีพื้นที่กี่ไร่?', opts: ['0.5 ไร่', '1 ไร่', '2 ไร่', '4 ไร่'], ans: 1, explain: 'พื้นที่ = 40 × 40 = 1,600 ตร.ม. = 1 ไร่พอดี' },
+      { cat: 'area', q: 'สวนผลไม้มีพื้นที่ 3 ไร่ ต้องการแบ่งขายเป็นแปลงละ 2 งาน จะแบ่งได้กี่แปลง?', opts: ['4 แปลง', '6 แปลง', '8 แปลง', '12 แปลง'], ans: 1, explain: '3 ไร่ = 12 งาน แบ่งแปลงละ 2 งาน ได้ 12 ÷ 2 = 6 แปลง' },
+      { cat: 'area', q: 'พื้นที่ 0.5 ตารางกิโลเมตร เท่ากับกี่ตารางเมตร?', opts: ['5,000 ตร.ม.', '50,000 ตร.ม.', '500,000 ตร.ม.', '5,000,000 ตร.ม.'], ans: 2, explain: '0.5 × 1,000,000 = 500,000 ตารางเมตร' },
+      { cat: 'area', q: 'ถ้าต้องการวัดพื้นที่ของจังหวัดในประเทศไทย ควรใช้หน่วยวัดใดจึงเหมาะสมที่สุด?', opts: ['ตารางเซนติเมตร', 'ตารางเมตร', 'ตารางกิโลเมตร', 'ตารางมิลลิเมตร'], ans: 2, explain: 'พื้นที่ระดับจังหวัดมีขนาดใหญ่มาก จึงนิยมใช้หน่วยตารางกิโลเมตร' }
+    ];
+
+    /* =========================================================================
+       5. GAME STATE
+    ========================================================================= */
+    const state = {
+      started: false,
+      busy: false,
+      maxRounds: 15,
+      round: 1,
+      turn: 0, // 0 = Player 1, 1 = Player 2
+      players: [
+        { id: 0, name: 'ผู้เล่น 1', color: '#2563eb', hex: 0x2563eb, money: 1000, score: 0, pos: 0, props: [], correct: 0, wrong: 0, skip: false },
+        { id: 1, name: 'ผู้เล่น 2', color: '#dc2626', hex: 0xdc2626, money: 1000, score: 0, pos: 0, props: [], correct: 0, wrong: 0, skip: false }
+      ],
+      owners: new Array(24).fill(-1), // -1 = unowned, 0 = p1, 1 = p2
+      usedQuiz: { length: new Set(), area: new Set() }
+    };
+
+    /* =========================================================================
+       6. THREE.JS 3D BOARD, CITY, TOKENS, DICE & CAMERA
+    ========================================================================= */
+    let scene, camera, renderer;
+    let boardGroup, diceGroup;
+    const tileMeshes = [];
+    const tilePositions = [];
+    const ownerMarkers = new Array(24).fill(null);
+    const playerTokens = [];
+    const diceMeshes = [];
+    let highlightRing;
+
+    // Camera Orbit State (3D Isometric feel)
+    const camState = {
+      angle: Math.PI / 4,
+      targetAngle: Math.PI / 4,
+      pitch: 0.72,
+      radius: 21.5,
+      targetRadius: 21.5,
+      dragging: false,
+      lastX: 0,
+      lastY: 0,
+      pinchDist: 0
+    };
+
+    const TILE_SIZE = 2.05;
+    const GRID_SPAN = 6; // 7 tiles per side -> indices 0..6 along each side
+
+    function getTileWorldPos(index) {
+      let gx = 0, gz = 0;
+      if (index <= 6) {
+        // Bottom row: left to right (or right to left) -> let's go clockwise:
+        // 0 = bottom-left (-3, +3), going up left edge? Wait: clockwise on screen:
+        // 0: (-3, +3), 1..5: (-3, +2..-2), 6: (-3, -3)
+        // 7..11: (-2..+2, -3), 12: (+3, -3)
+        // 13..17: (+3, -2..+2), 18: (+3, +3)
+        // 19..23: (+2..-2, +3)
+        gx = -3;
+        gz = 3 - index;
+      } else if (index <= 12) {
+        gx = -3 + (index - 6);
+        gz = -3;
+      } else if (index <= 18) {
+        gx = 3;
+        gz = -3 + (index - 12);
+      } else {
+        gx = 3 - (index - 18);
+        gz = 3;
+      }
+      return new THREE.Vector3(gx * TILE_SIZE, 0, gz * TILE_SIZE);
+    }
+
+    function createTileTexture(tile) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+
+      // Base card
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, 256, 256);
+
+      // Subtle border
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(5, 5, 246, 246);
+
+      // Colored Header
+      ctx.fillStyle = tile.color;
+      ctx.fillRect(10, 10, 236, 62);
+
+      // Header text (Type / Price)
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 26px Kanit, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const headerTxt = tile.price ? `🪙 ${tile.price}` :
+                        tile.type === 'start' ? 'START +200' :
+                        tile.type === 'quiz' ? 'ภารกิจ' :
+                        tile.type === 'challenge' ? 'ท้าทาย' :
+                        tile.type === 'bonus' ? 'โบนัส' :
+                        tile.type === 'event' ? 'เหตุการณ์' : 'พักผ่อน';
+      ctx.fillText(headerTxt, 128, 42);
+
+      // Icon
+      ctx.font = '66px sans-serif';
+      ctx.fillText(tile.icon, 128, 134);
+
+      // Short Name
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 28px Kanit, sans-serif';
+      ctx.fillText(tile.short, 128, 212);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.anisotropy = 4;
+      return tex;
+    }
+
+    function createDieFaceTexture(num) {
+      const c = document.createElement('canvas');
+      c.width = 128;
+      c.height = 128;
+      const ctx = c.getContext('2d');
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, 120, 120);
+
+      const pips = {
+        1: [[64, 64]],
+        2: [[34, 34], [94, 94]],
+        3: [[34, 34], [64, 64], [94, 94]],
+        4: [[34, 34], [94, 34], [34, 94], [94, 94]],
+        5: [[34, 34], [94, 34], [64, 64], [34, 94], [94, 94]],
+        6: [[34, 30], [94, 30], [34, 64], [94, 64], [34, 98], [94, 98]]
+      };
+
+      ctx.fillStyle = num === 1 ? '#dc2626' : '#1e293b';
+      for (const [x, y] of pips[num]) {
+        ctx.beginPath();
+        ctx.arc(x, y, num === 1 ? 15 : 11, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createBuilding(w, h, d, bodyColor, roofColor, x, z, hasPitchRoof = true) {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(w, h, d),
+        new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.65 })
+      );
+      body.position.y = h / 2;
+      body.castShadow = true;
+      body.receiveShadow = true;
+      g.add(body);
+
+      // Windows
+      const winMat = new THREE.MeshStandardMaterial({ color: 0xbae6fd, emissive: 0x0284c7, emissiveIntensity: 0.15, roughness: 0.2 });
+      const rows = Math.max(1, Math.floor(h / 0.7));
+      for (let r = 0; r < rows; r++) {
+        const wy = 0.42 + r * 0.65;
+        if (wy > h - 0.25) break;
+        const winFront = new THREE.Mesh(new THREE.BoxGeometry(w * 0.62, 0.28, d + 0.04), winMat);
+        winFront.position.y = wy;
+        g.add(winFront);
+        const winSide = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.28, d * 0.58), winMat);
+        winSide.position.y = wy;
+        g.add(winSide);
+      }
+
+      if (hasPitchRoof) {
+        const roof = new THREE.Mesh(
+          new THREE.ConeGeometry(Math.max(w, d) * 0.76, 0.75, 4),
+          new THREE.MeshStandardMaterial({ color: roofColor, roughness: 0.6 })
+        );
+        roof.rotation.y = Math.PI / 4;
+        roof.position.y = h + 0.37;
+        roof.castShadow = true;
+        g.add(roof);
+      } else {
+        const cap = new THREE.Mesh(
+          new THREE.BoxGeometry(w + 0.14, 0.16, d + 0.14),
+          new THREE.MeshStandardMaterial({ color: roofColor, roughness: 0.5 })
+        );
+        cap.position.y = h + 0.08;
+        cap.castShadow = true;
+        g.add(cap);
+      }
+
+      g.position.set(x, 0.35, z);
+      return g;
+    }
+
+    function createTree(x, z, scale = 1) {
+      const g = new THREE.Group();
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.1 * scale, 0.14 * scale, 0.55 * scale, 7),
+        new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.9 })
+      );
+      trunk.position.y = 0.27 * scale;
+      trunk.castShadow = true;
+      g.add(trunk);
+
+      const foliage1 = new THREE.Mesh(
+        new THREE.ConeGeometry(0.48 * scale, 0.95 * scale, 8),
+        new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.75 })
+      );
+      foliage1.position.y = 0.85 * scale;
+      foliage1.castShadow = true;
+      g.add(foliage1);
+
+      const foliage2 = new THREE.Mesh(
+        new THREE.ConeGeometry(0.35 * scale, 0.72 * scale, 8),
+        new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.75 })
+      );
+      foliage2.position.y = 1.3 * scale;
+      foliage2.castShadow = true;
+      g.add(foliage2);
+
+      g.position.set(x, 0.35, z);
+      return g;
+    }
+
+    function createPlayerToken(colorHex) {
+      const g = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.32, metalness: 0.12 });
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.5 });
+
+      // Base pedestal
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.18, 20), whiteMat);
+      base.position.y = 0.09;
+      base.castShadow = true;
+      g.add(base);
+
+      // Body
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.36, 0.72, 16), mat);
+      body.position.y = 0.52;
+      body.castShadow = true;
+      g.add(body);
+
+      // Head
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 18, 18), skinMat);
+      head.position.y = 1.06;
+      head.castShadow = true;
+      g.add(head);
+
+      // Explorer Cap
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.29, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), mat);
+      cap.position.y = 1.1;
+      cap.castShadow = true;
+      g.add(cap);
+
+      const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.05, 16), mat);
+      brim.position.set(0, 1.12, 0.08);
+      g.add(brim);
+
+      return g;
+    }
+
+    function createOwnerHouse(colorHex) {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(0.42, 0.34, 0.42),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 })
+      );
+      body.position.y = 0.17;
+      body.castShadow = true;
+      g.add(body);
+
+      const roof = new THREE.Mesh(
+        new THREE.ConeGeometry(0.38, 0.32, 4),
+        new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.35 })
+      );
+      roof.rotation.y = Math.PI / 4;
+      roof.position.y = 0.48;
+      roof.castShadow = true;
+      g.add(roof);
+
+      return g;
+    }
+
+    function init3D() {
+      if (typeof THREE === 'undefined') {
+        document.getElementById('webgl-fallback').style.display = 'flex';
+        return false;
+      }
+
+      const container = document.getElementById('canvas-container');
+      scene = new THREE.Scene();
+
+      camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 150);
+
+      try {
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      } catch (e) {
+        document.getElementById('webgl-fallback').style.display = 'flex';
+        return false;
+      }
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      // Lighting
+      const hemiLight = new THREE.HemisphereLight(0xffffff, 0x86efac, 0.8);
+      scene.add(hemiLight);
+
+      const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.95);
+      dirLight.position.set(14, 24, 14);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 2048;
+      dirLight.shadow.mapSize.height = 2048;
+      dirLight.shadow.camera.near = 5;
+      dirLight.shadow.camera.far = 60;
+      const d = 14;
+      dirLight.shadow.camera.left = -d;
+      dirLight.shadow.camera.right = d;
+      dirLight.shadow.camera.top = d;
+      dirLight.shadow.camera.bottom = -d;
+      dirLight.shadow.bias = -0.0005;
+      scene.add(dirLight);
+
+      const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.3);
+      fillLight.position.set(-14, 10, -10);
+      scene.add(fillLight);
+
+      boardGroup = new THREE.Group();
+      scene.add(boardGroup);
+
+      // Thick wooden/stone board plinth
+      const plinthSize = TILE_SIZE * 7 + 1.1;
+      const plinth = new THREE.Mesh(
+        new THREE.BoxGeometry(plinthSize, 0.9, plinthSize),
+        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 })
+      );
+      plinth.position.y = -0.35;
+      plinth.receiveShadow = true;
+      boardGroup.add(plinth);
+
+      // Lush green center ground
+      const innerSize = TILE_SIZE * 5 - 0.1;
+      const grass = new THREE.Mesh(
+        new THREE.BoxGeometry(innerSize, 0.35, innerSize),
+        new THREE.MeshStandardMaterial({ color: 0x86efac, roughness: 0.85 })
+      );
+      grass.position.y = 0.175;
+      grass.receiveShadow = true;
+      boardGroup.add(grass);
+
+      // Roads inside Learning City
+      const roadMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 });
+      const roadH = new THREE.Mesh(new THREE.BoxGeometry(innerSize - 0.4, 0.04, 1.1), roadMat);
+      roadH.position.y = 0.37;
+      roadH.receiveShadow = true;
+      boardGroup.add(roadH);
+
+      const roadV = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.04, innerSize - 0.4), roadMat);
+      roadV.position.y = 0.37;
+      roadV.receiveShadow = true;
+      boardGroup.add(roadV);
+
+      // Central Plaza Roundabout
+      const plaza = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.55, 1.65, 0.08, 28),
+        new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.7 })
+      );
+      plaza.position.y = 0.38;
+      plaza.receiveShadow = true;
+      boardGroup.add(plaza);
+
+      // Central Landmark: หอคอยแห่งการวัด (Learning Tower)
+      boardGroup.add(createBuilding(1.15, 2.5, 1.15, 0xf8fafc, 0x2563eb, 0, 0, false));
+      const spire = new THREE.Mesh(
+        new THREE.ConeGeometry(0.55, 1.1, 4),
+        new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4 })
+      );
+      spire.rotation.y = Math.PI / 4;
+      spire.position.set(0, 3.55, 0);
+      spire.castShadow = true;
+      boardGroup.add(spire);
+
+      // Quadrant 1 (Top-Left): โรงเรียน / ศูนย์ กศน.
+      boardGroup.add(createBuilding(2.1, 1.5, 1.4, 0xfef9c3, 0xdc2626, -2.8, -2.7, true));
+      boardGroup.add(createTree(-4.1, -3.6, 0.85));
+      boardGroup.add(createTree(-1.5, -3.7, 0.75));
+
+      // Quadrant 2 (Top-Right): สวนสาธารณะ + สระน้ำ
+      const pond = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.15, 1.15, 0.07, 22),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.18, metalness: 0.1 })
+      );
+      pond.position.set(2.8, 0.37, -2.7);
+      boardGroup.add(pond);
+      boardGroup.add(createTree(1.5, -1.6, 0.9));
+      boardGroup.add(createTree(4.1, -1.7, 0.8));
+      boardGroup.add(createTree(3.9, -3.9, 1.0));
+      boardGroup.add(createTree(1.7, -3.9, 0.75));
+
+      // Quadrant 3 (Bottom-Left): ย่านร้านค้าและตลาดชุมชน
+      boardGroup.add(createBuilding(1.4, 1.2, 1.3, 0xffedd5, 0xea580c, -2.3, 2.6, true));
+      boardGroup.add(createBuilding(1.1, 1.7, 1.1, 0xe0e7ff, 0x4f46e5, -3.8, 2.9, false));
+      boardGroup.add(createTree(-2.0, 4.0, 0.7));
+
+      // Quadrant 4 (Bottom-Right): บ้านพักอาศัย
+      boardGroup.add(createBuilding(1.2, 1.0, 1.1, 0xfce7f3, 0xdb2777, 2.3, 2.3, true));
+      boardGroup.add(createBuilding(1.15, 1.1, 1.1, 0xdcfce7, 0x059669, 3.7, 3.2, true));
+      boardGroup.add(createTree(2.1, 3.9, 0.85));
+      boardGroup.add(createTree(4.1, 1.6, 0.75));
+
+      // 24 Perimeter Tiles
+      const sideMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.6 });
+      BOARD_TILES.forEach((tile, i) => {
+        const pos = getTileWorldPos(i);
+        tilePositions.push(pos);
+        const topTex = createTileTexture(tile);
+        const mats = [
+          sideMat, sideMat,
+          new THREE.MeshStandardMaterial({ map: topTex, roughness: 0.45 }),
+          sideMat, sideMat, sideMat
+        ];
+        const mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(TILE_SIZE - 0.08, 0.42, TILE_SIZE - 0.08),
+          mats
+        );
+        mesh.position.set(pos.x, 0.21, pos.z);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        boardGroup.add(mesh);
+        tileMeshes.push(mesh);
+      });
+
+      // Active Tile Highlight Ring
+      highlightRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.75, 0.96, 32),
+        new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide })
+      );
+      highlightRing.rotation.x = -Math.PI / 2;
+      highlightRing.position.set(tilePositions[0].x, 0.44, tilePositions[0].z);
+      boardGroup.add(highlightRing);
+
+      // 2 Player 3D Tokens
+      state.players.forEach((p, idx) => {
+        const token = createPlayerToken(p.hex);
+        boardGroup.add(token);
+        playerTokens.push(token);
+      });
+      placeTokensAtCurrentPositions();
+
+      // 2 3D Dice
+      diceGroup = new THREE.Group();
+      scene.add(diceGroup);
+      // BoxGeometry face order: +x(0), -x(1), +y(2), -y(3), +z(4), -z(5)
+      // Assign pips: +x=3, -x=4, +y=1, -y=6, +z=2, -z=5
+      const faceNums = [3, 4, 1, 6, 2, 5];
+      const dieMats = faceNums.map(n => new THREE.MeshStandardMaterial({ map: createDieFaceTexture(n), roughness: 0.35 }));
+      for (let i = 0; i < 2; i++) {
+        const die = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.1, 1.1), dieMats);
+        die.castShadow = true;
+        die.position.set(i === 0 ? -0.95 : 0.95, 5.2, 0);
+        die.visible = false;
+        diceGroup.add(die);
+        diceMeshes.push(die);
+      }
+
+      setupCameraControls(container);
+      updateCameraPosition();
+      animate();
+      return true;
+    }
+
+    function getTokenOffset(playerIdx, tileIdx) {
+      const sameTile = state.players[0].pos === state.players[1].pos;
+      if (!sameTile) return { x: 0, z: 0 };
+      return playerIdx === 0 ? { x: -0.38, z: -0.22 } : { x: 0.38, z: 0.22 };
+    }
+
+    function placeTokensAtCurrentPositions() {
+      state.players.forEach((p, idx) => {
+        const base = tilePositions[p.pos];
+        const off = getTokenOffset(idx, p.pos);
+        playerTokens[idx].position.set(base.x + off.x, 0.42, base.z + off.z);
+      });
+      const activePos = tilePositions[state.players[state.turn].pos];
+      if (highlightRing && activePos) {
+        highlightRing.position.set(activePos.x, 0.44, activePos.z);
+      }
+    }
+
+    function updateCameraPosition() {
+      if (!camera) return;
+      const x = Math.sin(camState.angle) * Math.cos(camState.pitch) * camState.radius;
+      const y = Math.sin(camState.pitch) * camState.radius;
+      const z = Math.cos(camState.angle) * Math.cos(camState.pitch) * camState.radius;
+      camera.position.set(x, y, z);
+      camera.lookAt(0, 0.2, 0);
+    }
+
+    function setupCameraControls(el) {
+      el.addEventListener('pointerdown', (e) => {
+        camState.dragging = true;
+        camState.lastX = e.clientX;
+        camState.lastY = e.clientY;
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!camState.dragging) return;
+        const dx = e.clientX - camState.lastX;
+        const dy = e.clientY - camState.lastY;
+        camState.lastX = e.clientX;
+        camState.lastY = e.clientY;
+        camState.targetAngle -= dx * 0.007;
+        camState.pitch = Math.max(0.38, Math.min(1.22, camState.pitch + dy * 0.005));
+      });
+      window.addEventListener('pointerup', () => { camState.dragging = false; });
+
+      el.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        camState.targetRadius = Math.max(13, Math.min(32, camState.targetRadius + e.deltaY * 0.012));
+      }, { passive: false });
+
+      // Touch pinch zoom
+      el.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+          camState.dragging = false;
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          camState.pinchDist = Math.hypot(dx, dy);
+        }
+      }, { passive: true });
+      el.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && camState.pinchDist > 0) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          camState.targetRadius = Math.max(13, Math.min(32, camState.targetRadius - (dist - camState.pinchDist) * 0.04));
+          camState.pinchDist = dist;
+        }
+      }, { passive: true });
+
+      window.addEventListener('resize', () => {
+        if (!camera || !renderer) return;
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    }
+
+    let animTime = 0;
+    function animate() {
+      requestAnimationFrame(animate);
+      animTime += 0.025;
+
+      // Smooth camera interpolation
+      camState.angle += (camState.targetAngle - camState.angle) * 0.12;
+      camState.radius += (camState.targetRadius - camState.radius) * 0.12;
+      updateCameraPosition();
+
+      // Gentle pulse on active tile highlight
+      if (highlightRing) {
+        const s = 1 + Math.sin(animTime * 2.5) * 0.07;
+        highlightRing.scale.set(s, s, 1);
+      }
+
+      if (renderer && scene && camera) {
+        renderer.render(scene, camera);
+      }
+    }
+
+    // Target Euler rotation so face `num` points UP (+Y)
+    // Face mapping: +x=3, -x=4, +y=1, -y=6, +z=2, -z=5
+    function getDieRotationForValue(num) {
+      switch (num) {
+        case 1: return { x: 0, z: 0 };
+        case 6: return { x: Math.PI, z: 0 };
+        case 2: return { x: -Math.PI / 2, z: 0 };
+        case 5: return { x: Math.PI / 2, z: 0 };
+        case 3: return { x: 0, z: Math.PI / 2 };
+        case 4: return { x: 0, z: -Math.PI / 2 };
+        default: return { x: 0, z: 0 };
+      }
+    }
+
+    function animateDiceRoll(d1, d2) {
+      return new Promise((resolve) => {
+        Sound.dice();
+        const vals = [d1, d2];
+        const targets = vals.map(getDieRotationForValue);
+        diceMeshes.forEach((m, i) => {
+          m.visible = true;
+          m.position.set(i === 0 ? -1.1 : 1.1, 6.2, 0);
+          m.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+        });
+
+        const start = performance.now();
+        const duration = 850;
+        function step(now) {
+          const t = Math.min(1, (now - start) / duration);
+          const ease = 1 - Math.pow(1 - t, 3);
+          const bounce = Math.abs(Math.sin(t * Math.PI * 2.5)) * (1 - t) * 2.2;
+
+          diceMeshes.forEach((m, i) => {
+            m.position.y = 4.45 + bounce;
+            const spins = (1 - ease) * Math.PI * 4;
+            m.rotation.x = targets[i].x + spins;
+            m.rotation.z = targets[i].z + spins * (i === 0 ? 1 : -1);
+            m.rotation.y = (1 - ease) * Math.PI * 2;
+          });
+
+          if (t < 1) {
+            requestAnimationFrame(step);
+          } else {
+            diceMeshes.forEach((m, i) => {
+              m.position.y = 4.45;
+              m.rotation.set(targets[i].x, 0, targets[i].z);
+            });
+            setTimeout(() => {
+              diceMeshes.forEach(m => { m.visible = false; });
+              resolve();
+            }, 520);
+          }
+        }
+        requestAnimationFrame(step);
+      });
+    }
+
+    function animateTokenHop(playerIdx, fromTile, toTile, stepNum) {
+      return new Promise((resolve) => {
+        Sound.hop(stepNum);
+        const token = playerTokens[playerIdx];
+        const pFrom = tilePositions[fromTile];
+        const pTo = tilePositions[toTile];
+        const offTo = getTokenOffset(playerIdx, toTile);
+        const startX = token.position.x;
+        const startZ = token.position.z;
+        const endX = pTo.x + offTo.x;
+        const endZ = pTo.z + offTo.z;
+
+        const start = performance.now();
+        const dur = 210;
+        function frame(now) {
+          const t = Math.min(1, (now - start) / dur);
+          token.position.x = startX + (endX - startX) * t;
+          token.position.z = startZ + (endZ - startZ) * t;
+          token.position.y = 0.42 + Math.sin(t * Math.PI) * 0.85;
+          if (t < 1) {
+            requestAnimationFrame(frame);
+          } else {
+            token.position.set(endX, 0.42, endZ);
+            highlightRing.position.set(pTo.x, 0.44, pTo.z);
+            resolve();
+          }
+        }
+        requestAnimationFrame(frame);
+      });
+    }
+
+    function addOwner3DMarker(tileIdx, playerIdx) {
+      if (ownerMarkers[tileIdx]) {
+        boardGroup.remove(ownerMarkers[tileIdx]);
+      }
+      const pos = tilePositions[tileIdx];
+      const house = createOwnerHouse(state.players[playerIdx].hex);
+      // Offset toward the inner edge of the tile
+      const ix = pos.x === 0 ? 0 : -Math.sign(pos.x) * 0.62;
+      const iz = pos.z === 0 ? 0 : -Math.sign(pos.z) * 0.62;
+      house.position.set(pos.x + ix, 0.42, pos.z + iz);
+      boardGroup.add(house);
+      ownerMarkers[tileIdx] = house;
+    }
+
+    function clearOwnerMarkers() {
+      ownerMarkers.forEach((m, i) => {
+        if (m) {
+          boardGroup.remove(m);
+          ownerMarkers[i] = null;
+        }
+      });
+    }
+
+    /* =========================================================================
+       7. HUD & MODAL HELPERS
+    ========================================================================= */
+    function formatNum(n) {
+      return Number(n).toLocaleString('th-TH');
+    }
+
+    function updateHUD() {
+      const roundText = state.maxRounds >= 999
+        ? `รอบที่ ${state.round}`
+        : `รอบที่ ${state.round} / ${state.maxRounds}`;
+      document.getElementById('hud-round').textContent = roundText;
+
+      state.players.forEach((p, idx) => {
+        const pre = idx === 0 ? 'p1' : 'p2';
+        document.getElementById(`${pre}-name`).textContent = p.name;
+        document.getElementById(`${pre}-money`).textContent = formatNum(p.money);
+        document.getElementById(`${pre}-score`).textContent = formatNum(p.score);
+        document.getElementById(`${pre}-props`).textContent = `${p.props.length} แห่ง`;
+        document.getElementById(`${pre}-quiz`).textContent = `${p.correct} / ${p.wrong}`;
+        document.getElementById(`${pre}-pos`).textContent = `📍 ${BOARD_TILES[p.pos].name}`;
+        document.getElementById(`${pre}-rest`).classList.toggle('show', p.skip);
+        document.getElementById(`card-${pre}`).classList.toggle('active', state.turn === idx);
+      });
+
+      const cur = state.players[state.turn];
+      document.getElementById('turn-player-name').textContent = cur.name;
+      document.getElementById('turn-player-name').style.color = cur.color;
+      document.getElementById('btn-roll').disabled = state.busy;
+      if (highlightRing) {
+        highlightRing.material.color.setHex(cur.hex);
+        const activePos = tilePositions[cur.pos];
+        if (activePos) highlightRing.position.set(activePos.x, 0.44, activePos.z);
+      }
+    }
+
+    function openModal({ bannerClass, title, tag, bodyHTML, buttons }) {
+      const modal = document.getElementById('action-modal');
+      const banner = document.getElementById('modal-banner');
+      banner.className = `modal-banner ${bannerClass}`;
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-tag').textContent = tag || '';
+      document.getElementById('modal-tag').style.display = tag ? 'inline-block' : 'none';
+      document.getElementById('modal-body').innerHTML = bodyHTML;
+
+      const footer = document.getElementById('modal-footer');
+      footer.innerHTML = '';
+      (buttons || []).forEach(b => {
+        const btn = document.createElement('button');
+        btn.className = `btn ${b.cls || 'btn-primary'}`;
+        btn.textContent = b.label;
+        btn.disabled = !!b.disabled;
+        btn.addEventListener('click', () => {
+          if (b.close !== false) closeModal();
+          if (b.onClick) b.onClick();
+        });
+        footer.appendChild(btn);
+      });
+      modal.classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('action-modal').classList.add('hidden');
+    }
+
+    /* =========================================================================
+       8. QUIZ PICKER & MODAL
+    ========================================================================= */
+    function pickQuiz(category) {
+      const cat = category || (Math.random() < 0.5 ? 'length' : 'area');
+      const pool = QUIZ_BANK.map((q, i) => ({ ...q, idx: i })).filter(q => q.cat === cat);
+      if (state.usedQuiz[cat].size >= pool.length) {
+        state.usedQuiz[cat].clear();
+      }
+      const available = pool.filter(q => !state.usedQuiz[cat].has(q.idx));
+      const picked = available[Math.floor(Math.random() * available.length)];
+      state.usedQuiz[cat].add(picked.idx);
+      return picked;
+    }
+
+    function showQuizModal({ player, category, isChallenge, onDone }) {
+      const q = pickQuiz(category);
+      const rewardMoney = isChallenge ? 250 : 150;
+      const rewardScore = isChallenge ? 200 : 100;
+      const penaltyMoney = isChallenge ? 50 : 0;
+      const catLabel = q.cat === 'length' ? 'หมวดที่ 1: หน่วยความยาว' : 'หมวดที่ 2: หน่วยพื้นที่';
+      const letters = ['ก', 'ข', 'ค', 'ง'];
+
+      const bodyHTML = `
+        <div class="quiz-meta">
+          <span class="quiz-cat-chip">${catLabel}</span>
+          <span>รางวัล: <strong>+${rewardMoney} เหรียญ</strong> | <strong>+${rewardScore} คะแนน</strong></span>
+        </div>
+        <div class="quiz-question">${q.q}</div>
+        <div class="quiz-options" id="quiz-opts">
+          ${q.opts.map((opt, idx) => `
+            <button class="quiz-opt" data-idx="${idx}">
+              <span class="quiz-opt-letter">${letters[idx]}</span>
+              <span>${opt}</span>
+            </button>
+          `).join('')}
+        </div>
+        <div id="quiz-feedback" class="quiz-feedback">
+          <div id="qf-title" class="quiz-feedback-title"></div>
+          <div id="qf-explain" class="quiz-feedback-explain"></div>
+        </div>
+      `;
+
+      openModal({
+        bannerClass: isChallenge ? 'challenge' : 'quiz',
+        title: isChallenge ? '🔥 ด่านท้าทายคณิตศาสตร์' : '🧠 ภารกิจคณิตศาสตร์',
+        tag: player.name,
+        bodyHTML,
+        buttons: []
+      });
+
+      const optsEl = document.getElementById('quiz-opts');
+      const fbEl = document.getElementById('quiz-feedback');
+      const fbTitle = document.getElementById('qf-title');
+      const fbExplain = document.getElementById('qf-explain');
+      const footer = document.getElementById('modal-footer');
+
+      optsEl.querySelectorAll('.quiz-opt').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const chosen = Number(btn.dataset.idx);
+          optsEl.querySelectorAll('.quiz-opt').forEach((b, i) => {
+            b.disabled = true;
+            if (i === q.ans) b.classList.add('correct');
+            else if (i === chosen) b.classList.add('wrong');
+          });
+
+          if (chosen === q.ans) {
+            Sound.correct();
+            player.correct++;
+            player.money += rewardMoney;
+            player.score += rewardScore;
+            fbEl.className = 'quiz-feedback show ok';
+            fbTitle.textContent = `🎉 ถูกต้อง! รับ +${rewardMoney} เหรียญ และ +${rewardScore} คะแนน`;
+          } else {
+            Sound.wrong();
+            player.wrong++;
+            if (penaltyMoney > 0) player.money = Math.max(0, player.money - penaltyMoney);
+            fbEl.className = 'quiz-feedback show no';
+            fbTitle.textContent = penaltyMoney > 0
+              ? `❌ ยังไม่ถูกต้อง (เสียค่าปรับ ${penaltyMoney} เหรียญ)`
+              : '❌ ยังไม่ถูกต้อง ไม่เป็นไรนะ ลองดูเฉลยกัน!';
+          }
+          fbExplain.textContent = `💡 เฉลย: ${q.explain}`;
+          updateHUD();
+
+          const nextBtn = document.createElement('button');
+          nextBtn.className = 'btn btn-primary';
+          nextBtn.textContent = 'ดำเนินการต่อ ➔';
+          nextBtn.addEventListener('click', () => {
+            closeModal();
+            onDone();
+          });
+          footer.appendChild(nextBtn);
+        });
+      });
+    }
+
+    /* =========================================================================
+       9. CORE TURN & TILE RESOLUTION LOGIC
+    ========================================================================= */
+    async function movePlayerSteps(playerIdx, steps) {
+      const player = state.players[playerIdx];
+      const dir = steps >= 0 ? 1 : -1;
+      const count = Math.abs(steps);
+      let passedStart = false;
+
+      for (let i = 0; i < count; i++) {
+        const prev = player.pos;
+        const next = (prev + dir + 24) % 24;
+        player.pos = next;
+        if (dir > 0 && next === 0 && i < count - 1) {
+          passedStart = true;
+        }
+        await animateTokenHop(playerIdx, prev, next, i);
+      }
+
+      if (passedStart) {
+        player.money += 200;
+        Sound.coin();
+      }
+      placeTokensAtCurrentPositions();
+      updateHUD();
+      return passedStart;
+    }
+
+    async function handleRollTurn() {
+      if (state.busy || !state.started) return;
+      state.busy = true;
+      updateHUD();
+
+      const player = state.players[state.turn];
+
+      // Handle Rest Skip
+      if (player.skip) {
+        player.skip = false;
+        updateHUD();
+        openModal({
+          bannerClass: 'rest',
+          title: '⛱️ พักผ่อนครบ 1 รอบแล้ว',
+          tag: player.name,
+          bodyHTML: `<p style="font-size:16px;line-height:1.6;"><strong>${player.name}</strong> หยุดพักผ่อนในตานี้เรียบร้อย ตาถัดไปจะสามารถทอยลูกเต๋าได้ตามปกติ</p>`,
+          buttons: [{ label: 'สลับตาผู้เล่น ➔', cls: 'btn-primary', onClick: finishTurn }]
+        });
+        return;
+      }
+
+      // Roll 2 Dice
+      const d1 = Math.floor(Math.random() * 6) + 1;
+      const d2 = Math.floor(Math.random() * 6) + 1;
+      const total = d1 + d2;
+
+      const dicePill = document.getElementById('dice-pill');
+      dicePill.classList.remove('show');
+
+      await animateDiceRoll(d1, d2);
+
+      dicePill.textContent = `🎲 ${d1} + ${d2} = ${total}`;
+      dicePill.classList.add('show');
+
+      const passedStart = await movePlayerSteps(state.turn, total);
+      resolveCurrentTile(passedStart);
+    }
+
+    function resolveCurrentTile(passedStart) {
+      const player = state.players[state.turn];
+      const tile = BOARD_TILES[player.pos];
+      const startNotice = passedStart
+        ? `<div style="background:#fef3c7;border:1px solid #fcd34d;color:#92400e;padding:8px 12px;border-radius:10px;margin-bottom:12px;font-size:14px;font-weight:600;">🏁 เดินผ่านจุด START รับโบนัสแล้ว +200 เหรียญ!</div>`
+        : '';
+
+      if (tile.type === 'start') {
+        player.money += 200;
+        Sound.coin();
+        updateHUD();
+        openModal({
+          bannerClass: 'bonus',
+          title: '🏁 หยุดที่ช่อง START',
+          tag: player.name,
+          bodyHTML: `<p style="font-size:16px;line-height:1.6;">ยินดีด้วย! <strong>${player.name}</strong> หยุดที่จุดเริ่มต้น รับโบนัสพิเศษ <strong>+200 เหรียญ</strong></p>`,
+          buttons: [{ label: 'รับโบนัส & จบตา', cls: 'btn-gold', onClick: finishTurn }]
+        });
+        return;
+      }
+
+      if (tile.type === 'length' || tile.type === 'area') {
+        const ownerIdx = state.owners[tile.id];
+        const catName = tile.type === 'length' ? 'ทรัพย์สินหมวดความยาว' : 'ทรัพย์สินหมวดพื้นที่';
+
+        if (ownerIdx === -1) {
+          const canAfford = player.money >= tile.price;
+          openModal({
+            bannerClass: tile.type,
+            title: `${tile.icon} ${tile.name}`,
+            tag: catName,
+            bodyHTML: `
+              ${startNotice}
+              <p style="font-size:15px;color:var(--muted);">ช่องทรัพย์สินนี้ยังไม่มีเจ้าของ คุณต้องการซื้อเพื่อครอบครองและสร้างอาคารประจำตัวหรือไม่?</p>
+              <div class="info-grid">
+                <div class="info-tile">
+                  <div class="info-tile-label">ราคาซื้อทรัพย์สิน</div>
+                  <div class="info-tile-value" style="color:var(--gold);">🪙 ${formatNum(tile.price)}</div>
+                </div>
+                <div class="info-tile">
+                  <div class="info-tile-label">ค่าผ่านทางเมื่อคู่แข่งมาตก</div>
+                  <div class="info-tile-value" style="color:var(--green);">🪙 ${formatNum(tile.rent)}</div>
+                </div>
+              </div>
+              ${!canAfford ? `<p style="color:#dc2626;font-size:14px;font-weight:600;">⚠️ เงินคงเหลือไม่เพียงพอสำหรับการซื้อทรัพย์สินนี้</p>` : ''}
+            `,
+            buttons: [
+              { label: 'ข้าม (ไม่ซื้อ)', cls: 'btn-secondary', onClick: finishTurn },
+              {
+                label: `🏠 ซื้อทรัพย์สิน (${tile.price} เหรียญ)`,
+                cls: 'btn-success',
+                disabled: !canAfford,
+                onClick: () => {
+                  player.money -= tile.price;
+                  player.score += 50;
+                  player.props.push(tile.id);
+                  state.owners[tile.id] = state.turn;
+                  addOwner3DMarker(tile.id, state.turn);
+                  Sound.coin();
+                  updateHUD();
+                  finishTurn();
+                }
+              }
+            ]
+          });
+        } else if (ownerIdx === state.turn) {
+          openModal({
+            bannerClass: tile.type,
+            title: `${tile.icon} ${tile.name}`,
+            tag: 'ทรัพย์สินของคุณ',
+            bodyHTML: `${startNotice}<p style="font-size:16px;line-height:1.6;">คุณกลับมาเยือนทรัพย์สินของตัวเอง ไม่ต้องเสียค่าผ่านทาง และได้รับโบนัสดูแลพื้นที่ <strong>+30 คะแนน</strong></p>`,
+            buttons: [{
+              label: 'เยี่ยมมาก ➔',
+              cls: 'btn-primary',
+              onClick: () => {
+                player.score += 30;
+                updateHUD();
+                finishTurn();
+              }
+            }]
+          });
+        } else {
+          const owner = state.players[ownerIdx];
+          const paid = Math.min(player.money, tile.rent);
+          player.money -= paid;
+          owner.money += paid;
+          Sound.wrong();
+          updateHUD();
+          openModal({
+            bannerClass: tile.type,
+            title: `${tile.icon} ${tile.name}`,
+            tag: `เจ้าของ: ${owner.name}`,
+            bodyHTML: `
+              ${startNotice}
+              <p style="font-size:16px;line-height:1.6;">
+                <strong>${player.name}</strong> ตกที่ทรัพย์สินของ <strong style="color:${owner.color};">${owner.name}</strong>
+                ต้องจ่ายค่าผ่านทางจำนวน <strong>${formatNum(paid)} เหรียญ</strong>
+              </p>
+            `,
+            buttons: [{ label: 'จ่ายค่าผ่านทาง & จบตา', cls: 'btn-primary', onClick: finishTurn }]
+          });
+        }
+        return;
+      }
+
+      if (tile.type === 'quiz') {
+        showQuizModal({ player, category: tile.cat, isChallenge: false, onDone: finishTurn });
+        return;
+      }
+
+      if (tile.type === 'challenge') {
+        showQuizModal({ player, category: tile.cat, isChallenge: true, onDone: finishTurn });
+        return;
+      }
+
+      if (tile.type === 'bonus') {
+        player.money += tile.money;
+        player.score += tile.score;
+        Sound.coin();
+        updateHUD();
+        openModal({
+          bannerClass: 'bonus',
+          title: `${tile.icon} ${tile.name}`,
+          tag: 'โบนัสพิเศษ',
+          bodyHTML: `
+            ${startNotice}
+            <p style="font-size:16px;line-height:1.6;">โชคดีจัง! <strong>${player.name}</strong> ได้รับรางวัลพิเศษจากเมืองแห่งการเรียนรู้</p>
+            <div class="info-grid">
+              <div class="info-tile">
+                <div class="info-tile-label">เงินรางวัล</div>
+                <div class="info-tile-value" style="color:var(--gold);">+${tile.money} 🪙</div>
+              </div>
+              <div class="info-tile">
+                <div class="info-tile-label">คะแนนพิเศษ</div>
+                <div class="info-tile-value" style="color:var(--green);">+${tile.score} ⭐</div>
+              </div>
+            </div>
+          `,
+          buttons: [{ label: 'รับรางวัล & จบตา', cls: 'btn-gold', onClick: finishTurn }]
+        });
+        return;
+      }
+
+      if (tile.type === 'rest') {
+        player.skip = true;
+        Sound.event();
+        updateHUD();
+        openModal({
+          bannerClass: 'rest',
+          title: '⛱️ สวนพักผ่อน',
+          tag: 'หยุดพัก 1 รอบ',
+          bodyHTML: `${startNotice}<p style="font-size:16px;line-height:1.6;"><strong>${player.name}</strong> แวะพักผ่อนชมวิวที่สวนสาธารณะ จะต้อง<strong>หยุดพัก 1 รอบ</strong>ในตาถัดไป</p>`,
+          buttons: [{ label: 'รับทราบ', cls: 'btn-primary', onClick: finishTurn }]
+        });
+        return;
+      }
+
+      if (tile.type === 'event') {
+        const card = EVENT_CARDS[Math.floor(Math.random() * EVENT_CARDS.length)];
+        Sound.event();
+        openModal({
+          bannerClass: 'event',
+          title: '🃏 การ์ดเหตุการณ์พิเศษ',
+          tag: player.name,
+          bodyHTML: `
+            ${startNotice}
+            <h3 style="font-size:19px;margin-bottom:8px;color:#86198f;">${card.title}</h3>
+            <p style="font-size:16px;line-height:1.6;">${card.desc}</p>
+          `,
+          buttons: [{
+            label: 'ดำเนินการตามการ์ด ➔',
+            cls: 'btn-primary',
+            onClick: async () => {
+              if (card.money !== 0) {
+                player.money = Math.max(0, player.money + card.money);
+              }
+              if (card.score !== 0) {
+                player.score = Math.max(0, player.score + card.score);
+              }
+              updateHUD();
+              if (card.move !== 0) {
+                await movePlayerSteps(state.turn, card.move);
+              }
+              finishTurn();
+            }
+          }]
+        });
+      }
+    }
+
+    function finishTurn() {
+      // Check bankruptcy
+      if (state.players[0].money <= 0 || state.players[1].money <= 0) {
+        showSummary('สิ้นสุดเกมเนื่องจากมีผู้เล่นเงินหมด');
+        return;
+      }
+
+      // Advance turn
+      if (state.turn === 1) {
+        if (state.round >= state.maxRounds) {
+          showSummary(`จบการแข่งขันครบ ${state.maxRounds} รอบเรียบร้อย!`);
+          return;
+        }
+        state.round++;
+        state.turn = 0;
+      } else {
+        state.turn = 1;
+      }
+
+      state.busy = false;
+      updateHUD();
+    }
+
+    /* =========================================================================
+       10. SUMMARY & RESET
+    ========================================================================= */
+    function calcPropValue(player) {
+      return player.props.reduce((sum, tid) => sum + (BOARD_TILES[tid].price || 0), 0);
+    }
+
+    function calcNetTotal(player) {
+      return player.score + player.money + calcPropValue(player);
+    }
+
+    function showSummary(reason) {
+      state.busy = true;
+      Sound.win();
+
+      const p1 = state.players[0];
+      const p2 = state.players[1];
+      const pv1 = calcPropValue(p1);
+      const pv2 = calcPropValue(p2);
+      const t1 = calcNetTotal(p1);
+      const t2 = calcNetTotal(p2);
+
+      const acc = (p) => {
+        const tot = p.correct + p.wrong;
+        return tot === 0 ? '0%' : `${Math.round((p.correct / tot) * 100)}%`;
+      };
+
+      const winnerEl = document.getElementById('summary-winner');
+      if (t1 > t2) winnerEl.textContent = `ผู้ชนะคือ ${p1.name}! 🎉`;
+      else if (t2 > t1) winnerEl.textContent = `ผู้ชนะคือ ${p2.name}! 🎉`;
+      else winnerEl.textContent = 'เสมอกันอย่างสมศักดิ์ศรี! 🤝';
+
+      document.getElementById('summary-reason').textContent = reason;
+      document.getElementById('sum-h-p1').textContent = p1.name;
+      document.getElementById('sum-h-p2').textContent = p2.name;
+
+      document.getElementById('summary-tbody').innerHTML = `
+        <tr><td>⭐ คะแนนสะสม</td><td>${formatNum(p1.score)}</td><td>${formatNum(p2.score)}</td></tr>
+        <tr><td>🪙 เงินคงเหลือ</td><td>${formatNum(p1.money)}</td><td>${formatNum(p2.money)}</td></tr>
+        <tr><td>🏠 ทรัพย์สินที่ครอบครอง</td><td>${p1.props.length} แห่ง (${formatNum(pv1)})</td><td>${p2.props.length} แห่ง (${formatNum(pv2)})</td></tr>
+        <tr><td>✅ ตอบถูก / ❌ ตอบผิด</td><td>${p1.correct} / ${p1.wrong}</td><td>${p2.correct} / ${p2.wrong}</td></tr>
+        <tr><td>🎯 ความแม่นยำคณิตศาสตร์</td><td>${acc(p1)}</td><td>${acc(p2)}</td></tr>
+        <tr class="total-row"><td>🏆 คะแนนรวมสุทธิ</td><td>${formatNum(t1)}</td><td>${formatNum(t2)}</td></tr>
+      `;
+
+      document.getElementById('summary-screen').classList.remove('hidden');
+    }
+
+    function startNewGame() {
+      const n1 = document.getElementById('input-p1').value.trim() || 'ผู้เล่น 1';
+      const n2 = document.getElementById('input-p2').value.trim() || 'ผู้เล่น 2';
+      state.maxRounds = Number(document.getElementById('select-rounds').value) || 15;
+      state.round = 1;
+      state.turn = 0;
+      state.busy = false;
+      state.started = true;
+      state.owners.fill(-1);
+      state.usedQuiz.length.clear();
+      state.usedQuiz.area.clear();
+
+      state.players[0] = { id: 0, name: n1, color: '#2563eb', hex: 0x2563eb, money: 1000, score: 0, pos: 0, props: [], correct: 0, wrong: 0, skip: false };
+      state.players[1] = { id: 1, name: n2, color: '#dc2626', hex: 0xdc2626, money: 1000, score: 0, pos: 0, props: [], correct: 0, wrong: 0, skip: false };
+
+      clearOwnerMarkers();
+      placeTokensAtCurrentPositions();
+      document.getElementById('dice-pill').classList.remove('show');
+      document.getElementById('start-screen').classList.add('hidden');
+      document.getElementById('summary-screen').classList.add('hidden');
+      document.getElementById('game-hud').classList.remove('hidden');
+
+      Sound.init();
+      Sound.event();
+      updateHUD();
+    }
+
+    /* =========================================================================
+       11. UI EVENT BINDINGS
+    ========================================================================= */
+    document.getElementById('btn-start-game').addEventListener('click', startNewGame);
+    document.getElementById('btn-play-again').addEventListener('click', startNewGame);
+    document.getElementById('btn-back-setup').addEventListener('click', () => {
+      document.getElementById('summary-screen').classList.add('hidden');
+      document.getElementById('game-hud').classList.add('hidden');
+      document.getElementById('start-screen').classList.remove('hidden');
+    });
+
+    const openRules = () => document.getElementById('rules-screen').classList.remove('hidden');
+    const closeRules = () => document.getElementById('rules-screen').classList.add('hidden');
+    document.getElementById('btn-open-rules-start').addEventListener('click', openRules);
+    document.getElementById('btn-open-rules').addEventListener('click', openRules);
+    document.getElementById('btn-close-rules').addEventListener('click', closeRules);
+    document.getElementById('btn-rules-ok').addEventListener('click', closeRules);
+
+    document.getElementById('btn-sound').addEventListener('click', (e) => {
+      Sound.enabled = !Sound.enabled;
+      e.currentTarget.textContent = Sound.enabled ? '🔊' : '🔇';
+    });
+
+    document.getElementById('btn-end-game').addEventListener('click', () => {
+      if (state.busy) return;
+      openModal({
+        bannerClass: 'rest',
+        title: '🏁 ยืนยันการจบเกม',
+        tag: '',
+        bodyHTML: '<p style="font-size:16px;">คุณต้องการสิ้นสุดการแข่งขันและดูหน้าสรุปผลตอนนี้หรือไม่?</p>',
+        buttons: [
+          { label: 'เล่นต่อ', cls: 'btn-secondary' },
+          { label: 'จบเกมและสรุปผล', cls: 'btn-danger', onClick: () => showSummary('จบการแข่งขันโดยผู้เล่น') }
+        ]
+      });
+    });
+
+    document.getElementById('btn-roll').addEventListener('click', handleRollTurn);
+
+    // Camera buttons
+    document.getElementById('cam-left').addEventListener('click', () => { camState.targetAngle -= Math.PI / 4; });
+    document.getElementById('cam-right').addEventListener('click', () => { camState.targetAngle += Math.PI / 4; });
+    document.getElementById('cam-in').addEventListener('click', () => { camState.targetRadius = Math.max(13, camState.targetRadius - 2.5); });
+    document.getElementById('cam-out').addEventListener('click', () => { camState.targetRadius = Math.min(32, camState.targetRadius + 2.5); });
+    document.getElementById('cam-reset').addEventListener('click', () => {
+      camState.targetAngle = Math.PI / 4;
+      camState.pitch = 0.72;
+      camState.targetRadius = 21.5;
+    });
+
+    // Boot 3D Scene immediately so Start Screen floats over the live 3D board!
+    init3D();
+  })();
+  </script>
+</body>
+</html>
